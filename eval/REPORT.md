@@ -410,13 +410,15 @@ reported as a named subdivision of "other" because it turned out to be the
 single largest cause and hiding it inside a catch-all would have buried the
 most actionable finding here.
 
-| config | misses / answerable | test-crowding | chunk-boundary | other | ranked-too-low | wrong-route |
-|---|---|---|---|---|---|---|
-| `tfidf` | 19 / 33 | 5 | 6 | 6 | 1 | 1 |
-| `dense` | 9 / 33 | 5 | 2 | 2 | 0 | 0 |
-| `hybrid` | 8 / 33 | 4 | 3 | 1 | 0 | 0 |
-| `dense-expansion-on` (k=5) | 11 / 33 | 7 | 3 | 1 | 0 | 0 |
-| `dense-expansion-off` (k=5) | 11 / 33 | 7 | 2 | 2 | 0 | 0 |
+<!-- TABLE:miss_categories -->
+| config | k | misses / answerable | test-crowding | chunk-boundary | vocabulary | ranked-too-low | wrong-route | other |
+|---|---|---|---|---|---|---|---|---|
+| `tfidf` | 10 | 19 / 33 | 5 | 6 | 1 | 1 | 0 | 6 |
+| `dense` | 10 | 9 / 33 | 5 | 2 | 0 | 0 | 0 | 2 |
+| `hybrid` | 10 | 8 / 33 | 4 | 3 | 0 | 0 | 0 | 1 |
+| `dense-expansion-off` | 5 | 11 / 33 | 7 | 2 | 0 | 0 | 0 | 2 |
+| `dense-expansion-on` | 5 | 11 / 33 | 7 | 3 | 0 | 0 | 0 | 1 |
+<!-- /TABLE:miss_categories -->
 
 ### test-crowding: the biggest single cause
 
@@ -495,11 +497,76 @@ and a correctness bug on anything larger.
 one position outside k=10. Nothing is wrong with the retrieval except the
 cutoff.
 
-### wrong-route
+### wrong-route: zero cases, in any config
 
-One case under TF-IDF. Given the router's single failure mode is
-`code -> both`, which still searches code, routing almost never loses an
-answer outright - consistent with only 1 of 19 TF-IDF misses landing here.
+Not one miss in any config is caused by routing, despite the router scoring
+only 39.0%. This follows directly from its single failure mode: `code -> both`
+still searches the code collection, so an over-broad route costs a wasted
+commit search and a diluted prompt, never the answer itself. A router that
+fails *safe* can score badly and cost nothing in recall.
+
+(An earlier version of `failure_analysis.py` reported one `wrong-route` case
+here. That was a bug in the categoriser, not a finding: an empty result set
+makes the "which collections were searched" set empty too, so `a-id-03` - which
+returns nothing at all - was blamed on the router instead of on its empty query
+vector. The empty-results check now runs first, and that case is correctly
+counted under `vocabulary`.)
+
+### The full tagged miss list
+
+Up to 10 dev misses per config, each tagged. Generated, not curated.
+
+<!-- TABLE:miss_list -->
+| config | id | repo | type | category | gold |
+|---|---|---|---|---|---|
+| `tfidf` | `r-id-01` | requests | identifier | **chunk-boundary** | `src/requests/utils.py:160-228` |
+| `tfidf` | `r-id-04` | requests | identifier | **ranked-too-low** | `src/requests/utils.py:1008-1037` |
+| `tfidf` | `r-id-05` | requests | identifier | **other** | `src/requests/adapters.py:307-363` |
+| `tfidf` | `r-nl-01` | requests | nl | **chunk-boundary** | `src/requests/utils.py:160-228` |
+| `tfidf` | `r-nl-02` | requests | nl | **other** | `src/requests/sessions.py:154-184` |
+| `tfidf` | `r-nl-03` | requests | nl | **other** | `src/requests/sessions.py:186-307` |
+| `tfidf` | `r-nl-05` | requests | nl | **chunk-boundary** | `src/requests/utils.py:1139-1155` |
+| `tfidf` | `r-nl-07` | requests | nl | **chunk-boundary** | `src/requests/models.py:1144-1171` |
+| `tfidf` | `f-id-01` | flask | identifier | **chunk-boundary** | `src/flask/helpers.py:417-540` |
+| `tfidf` | `f-nl-01` | flask | nl | **other** | `src/flask/helpers.py:417-540` |
+| `dense` | `r-nl-07` | requests | nl | **other** | `src/requests/models.py:1144-1171` |
+| `dense` | `f-nl-01` | flask | nl | **chunk-boundary** | `src/flask/helpers.py:417-540` |
+| `dense` | `f-nl-04` | flask | nl | **chunk-boundary** | `src/flask/app.py:1108-1120` |
+| `dense` | `f-nl-05` | flask | nl | **other** | `src/flask/helpers.py:587-641` |
+| `dense` | `f-nl-07` | flask | nl | **test-crowding** | `src/flask/sessions.py:175-185` |
+| `dense` | `a-nl-01` | fastapi | nl | **test-crowding** | `fastapi/utils.py:26-40` |
+| `dense` | `a-nl-03` | fastapi | nl | **test-crowding** | `fastapi/utils.py:103-118` |
+| `dense` | `a-nl-04` | fastapi | nl | **test-crowding** | `fastapi/utils.py:43-44` |
+| `dense` | `a-nl-06` | fastapi | nl | **test-crowding** | `fastapi/routing.py:318-326` |
+| `hybrid` | `r-nl-03` | requests | nl | **chunk-boundary** | `src/requests/sessions.py:186-307` |
+| `hybrid` | `r-nl-07` | requests | nl | **test-crowding** | `src/requests/models.py:1144-1171` |
+| `hybrid` | `f-nl-01` | flask | nl | **chunk-boundary** | `src/flask/helpers.py:417-540` |
+| `hybrid` | `f-nl-05` | flask | nl | **other** | `src/flask/helpers.py:587-641` |
+| `hybrid` | `a-nl-01` | fastapi | nl | **test-crowding** | `fastapi/utils.py:26-40` |
+| `hybrid` | `a-nl-03` | fastapi | nl | **test-crowding** | `fastapi/utils.py:103-118` |
+| `hybrid` | `a-nl-04` | fastapi | nl | **chunk-boundary** | `fastapi/utils.py:43-44` |
+| `hybrid` | `a-nl-06` | fastapi | nl | **test-crowding** | `fastapi/routing.py:318-326` |
+| `dense-expansion-off` | `r-nl-05` | requests | nl | **test-crowding** | `src/requests/utils.py:1139-1155` |
+| `dense-expansion-off` | `r-nl-07` | requests | nl | **other** | `src/requests/models.py:1144-1171` |
+| `dense-expansion-off` | `f-nl-01` | flask | nl | **chunk-boundary** | `src/flask/helpers.py:417-540` |
+| `dense-expansion-off` | `f-nl-02` | flask | nl | **chunk-boundary** | `src/flask/config.py:126-185` |
+| `dense-expansion-off` | `f-nl-04` | flask | nl | **test-crowding** | `src/flask/app.py:1108-1120` |
+| `dense-expansion-off` | `f-nl-05` | flask | nl | **other** | `src/flask/helpers.py:587-641` |
+| `dense-expansion-off` | `f-nl-07` | flask | nl | **test-crowding** | `src/flask/sessions.py:175-185` |
+| `dense-expansion-off` | `a-nl-01` | fastapi | nl | **test-crowding** | `fastapi/utils.py:26-40` |
+| `dense-expansion-off` | `a-nl-03` | fastapi | nl | **test-crowding** | `fastapi/utils.py:103-118` |
+| `dense-expansion-off` | `a-nl-04` | fastapi | nl | **test-crowding** | `fastapi/utils.py:43-44` |
+| `dense-expansion-on` | `r-nl-05` | requests | nl | **test-crowding** | `src/requests/utils.py:1139-1155` |
+| `dense-expansion-on` | `r-nl-07` | requests | nl | **chunk-boundary** | `src/requests/models.py:1144-1171` |
+| `dense-expansion-on` | `f-nl-01` | flask | nl | **chunk-boundary** | `src/flask/helpers.py:417-540` |
+| `dense-expansion-on` | `f-nl-02` | flask | nl | **chunk-boundary** | `src/flask/config.py:126-185` |
+| `dense-expansion-on` | `f-nl-04` | flask | nl | **test-crowding** | `src/flask/app.py:1108-1120` |
+| `dense-expansion-on` | `f-nl-05` | flask | nl | **other** | `src/flask/helpers.py:587-641` |
+| `dense-expansion-on` | `f-nl-07` | flask | nl | **test-crowding** | `src/flask/sessions.py:175-185` |
+| `dense-expansion-on` | `a-nl-01` | fastapi | nl | **test-crowding** | `fastapi/utils.py:26-40` |
+| `dense-expansion-on` | `a-nl-03` | fastapi | nl | **test-crowding** | `fastapi/utils.py:103-118` |
+| `dense-expansion-on` | `a-nl-04` | fastapi | nl | **test-crowding** | `fastapi/utils.py:43-44` |
+<!-- /TABLE:miss_list -->
 
 ---
 

@@ -201,8 +201,63 @@ def t_paired(s: dict, split: str) -> str:
     return table(["comparison (A vs B)", "A wins", "B wins", "ties"], rows) if rows else "_no data_"
 
 
+def t_miss_categories(s: dict) -> str:
+    """Counts per category per config, from the per-question result files."""
+    from eval.failure_analysis import categorise, load_gold
+
+    gold = load_gold()
+    order = ["test-crowding", "chunk-boundary", "vocabulary", "ranked-too-low",
+             "wrong-route", "other"]
+    rows = []
+    for name in config_order(list(s["configs"])):
+        path = EVAL_ROOT / "results" / f"{name}.jsonl"
+        if not path.exists():
+            continue
+        records = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        dev = [r for r in records if r["split"] == "dev"]
+        answerable = [r for r in dev if r["type"] != "unanswerable"]
+        misses = [r for r in answerable if not r["hit_at_10"]]
+        counts = {}
+        for record in misses:
+            category, _why = categorise(record, gold[record["id"]])
+            counts[category] = counts.get(category, 0) + 1
+        k = s["configs"][name]["k"]
+        rows.append([f"`{name}`", k, f"{len(misses)} / {len(answerable)}"]
+                    + [counts.get(c, 0) for c in order])
+    return table(["config", "k", "misses / answerable"] + order, rows)
+
+
+def t_miss_list(s: dict) -> str:
+    """Up to 10 individual dev misses per config, each tagged."""
+    from eval.failure_analysis import categorise, load_gold
+
+    gold = load_gold()
+    rows = []
+    for name in config_order(list(s["configs"])):
+        path = EVAL_ROOT / "results" / f"{name}.jsonl"
+        if not path.exists():
+            continue
+        records = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        misses = [
+            r for r in records
+            if r["split"] == "dev" and r["type"] != "unanswerable" and not r["hit_at_10"]
+        ]
+        for record in misses[:10]:
+            row = gold[record["id"]]
+            category, _why = categorise(record, row)
+            target = (
+                ", ".join(f"{sp['file']}:{sp['start']}-{sp['end']}" for sp in row["gold"])
+                or ", ".join(h[:8] for h in row["gold_commits"])
+            )
+            rows.append([f"`{name}`", f"`{record['id']}`", record["repo"],
+                         record["type"], f"**{category}**", f"`{target}`"])
+    return table(["config", "id", "repo", "type", "category", "gold"], rows)
+
+
 TABLES = {
     "setup": lambda s: t_setup(s),
+    "miss_categories": lambda s: t_miss_categories(s),
+    "miss_list": lambda s: t_miss_list(s),
     "questions": lambda s: t_questions(s),
     "dev_overall": lambda s: t_overall(s, "dev"),
     "dev_by_type": lambda s: t_by(s, "dev", "by_type"),

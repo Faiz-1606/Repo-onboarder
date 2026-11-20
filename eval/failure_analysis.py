@@ -59,15 +59,19 @@ def categorise(record: dict, gold: dict) -> tuple[str, str]:
     if rank is not None:
         return "ranked-too-low", f"gold found at rank {rank}, outside the top {record['k']}"
 
+    # Checked BEFORE routing on purpose. An empty result set makes `searched`
+    # empty too, which would otherwise be blamed on the router; but if nothing
+    # came back at all the route is irrelevant - the query vector was empty, so
+    # `RepoVectorStore.search` bailed at its `if not any(vector)` guard.
+    if not results:
+        return "vocabulary", "nothing retrieved at all (query shares no indexed term)"
+
     if wanted not in searched:
         if not record["route_correct"]:
             return ("wrong-route",
                     f"labelled {record['gold_route']}, router said "
                     f"{record['predicted_route']}, so {wanted.split('_')[0]} was never searched")
         return "wrong-route", f"no results from {wanted} even though the route allowed it"
-
-    if not results:
-        return "vocabulary", "nothing retrieved at all (query shares no indexed term)"
 
     if wanted == CODE_COLLECTION:
         gold_files = {span["file"] for span in gold["gold"]}
