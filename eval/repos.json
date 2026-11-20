@@ -1,0 +1,31 @@
+{
+  "note": "Pinned corpus for the retrieval eval. The clones themselves are gitignored - they are upstream repositories, not ours to vendor. Re-create them with eval/clone_corpus.sh, which checks out these commits.",
+  "cloned_at": "2026-11-20",
+  "max_commits_indexed": 500,
+  "repos": [
+    {
+      "name": "requests",
+      "url": "https://github.com/psf/requests.git",
+      "commit": "3c7baaa05ab4aa49cc819ce3a819d260de19c157",
+      "total_commits_in_history": 6496,
+      "py_files_at_commit": 37,
+      "history_span": "2011-02-13 to 2026-10-26"
+    },
+    {
+      "name": "flask",
+      "url": "https://github.com/pallets/flask.git",
+      "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+      "total_commits_in_history": 5566,
+      "py_files_at_commit": 83,
+      "history_span": "2010-04-06 to 2026-10-30"
+    },
+    {
+      "name": "fastapi",
+      "url": "https://github.com/fastapi/fastapi.git",
+      "commit": "05e6df7e906c3decba377c37548019973f40bf15",
+      "total_commits_in_history": 8134,
+      "py_files_at_commit": 1233,
+      "history_span": "2018-12-05 to 2026-11-18"
+    }
+  ]
+}
