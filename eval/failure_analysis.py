@@ -71,14 +71,35 @@ def categorise(record: dict, gold: dict) -> tuple[str, str]:
 
     if wanted == CODE_COLLECTION:
         gold_files = {span["file"] for span in gold["gold"]}
-        hit_files = {r["file"] for r in results if r["collection"] == CODE_COLLECTION}
+        code = [r for r in results if r["collection"] == CODE_COLLECTION]
+        hit_files = {r["file"] for r in code}
         if gold_files & hit_files:
             overlap = sorted(gold_files & hit_files)
             return ("chunk-boundary",
                     f"retrieved from the right file ({', '.join(overlap)}) but not the "
                     f"chunk holding the answer")
 
+        # The dominant cause on this corpus, so it gets named rather than
+        # disappearing into "other": tests/ and docs_src/ are indexed
+        # alongside the library, and a behaviour question matches a test that
+        # exercises the behaviour more closely than the code implementing it.
+        non_library = [r for r in code if _is_non_library(r["file"])]
+        if code and len(non_library) / len(code) >= 0.5:
+            return ("test-crowding",
+                    f"{len(non_library)}/{len(code)} retrieved chunks are test or "
+                    f"example code; rank 1 is {code[0]['file']}")
+
     return "other", f"{len(results)} results, none in the gold location"
+
+
+def _is_non_library(path: str) -> bool:
+    """Test, example or documentation source rather than the library itself."""
+    low = path.lower()
+    return (
+        "test" in low
+        or low.startswith(("docs_src/", "examples/"))
+        or "/docs_src/" in low
+    )
 
 
 def main() -> int:

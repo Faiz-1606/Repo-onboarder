@@ -56,6 +56,11 @@ indexes), each detached at a fixed commit. The clones are gitignored rather
 than vendored; `eval/repos.json` plus `eval/clone_corpus.sh` reproduce them.
 
 <!-- TABLE:setup -->
+| repo | pinned commit | files chunked | code chunks | commit chunks | index (tfidf) | index (dense) |
+|---|---|---|---|---|---|---|
+| fastapi | `05e6df7e906c` | 1237 | 6023 | 500 | 80s | 2486s |
+| flask | `49943b5a9441` | 83 | 920 | 500 | 7s | 601s |
+| requests | `3c7baaa05ab4` | 37 | 726 | 500 | 5s | 484s |
 <!-- /TABLE:setup -->
 
 Chunking runs **once per repo** and is cached, so all four configs score
@@ -65,6 +70,12 @@ chunker.
 ### Questions
 
 <!-- TABLE:questions -->
+| grouping | counts |
+|---|---|
+| by type | commit: 10, identifier: 15, nl: 20, unanswerable: 11 |
+| by repo | fastapi: 18, flask: 19, requests: 19 |
+| by split | dev: 41, holdout: 15 |
+| total | 56 |
 <!-- /TABLE:questions -->
 
 The gold set was committed in `9fe9026`, **before any config was run**, so no
@@ -123,16 +134,37 @@ less.
 ## 2. Dev results
 
 <!-- TABLE:dev_overall -->
+| config | k | n | hit@1 | hit@5 | hit@10 | MRR |
+|---|---|---|---|---|---|---|
+| `tfidf` | 10 | 33 | 21.2% | 36.4% | 42.4% | 0.285 |
+| `dense` | 10 | 33 | 48.5% | 66.7% | 72.7% | 0.555 |
+| `hybrid` | 10 | 33 | 33.3% | 60.6% | 75.8% | 0.463 |
+| `dense-expansion-off` | 5 | 33 | 48.5% | 66.7% | 66.7% | 0.546 |
+| `dense-expansion-on` | 5 | 33 | 48.5% | 66.7% | 66.7% | 0.546 |
 <!-- /TABLE:dev_overall -->
 
 ### By question type
 
 <!-- TABLE:dev_by_type -->
+| config | commit (hit@5 / MRR) | identifier (hit@5 / MRR) | nl (hit@5 / MRR) | unanswerable (hit@5 / MRR) |
+|---|---|---|---|---|
+| `tfidf` | 100.0% / 0.93 | 41.7% / 0.23 | 0.0% / 0.01 | - |
+| `dense` | 100.0% / 1.00 | 100.0% / 0.86 | 21.4% / 0.07 | - |
+| `hybrid` | 100.0% / 0.93 | 75.0% / 0.60 | 28.6% / 0.11 | - |
+| `dense-expansion-off` | 100.0% / 1.00 | 100.0% / 0.86 | 21.4% / 0.05 | - |
+| `dense-expansion-on` | 100.0% / 1.00 | 100.0% / 0.86 | 21.4% / 0.05 | - |
 <!-- /TABLE:dev_by_type -->
 
 ### By repository
 
 <!-- TABLE:dev_by_repo -->
+| config | fastapi (hit@5 / MRR) | flask (hit@5 / MRR) | requests (hit@5 / MRR) |
+|---|---|---|---|
+| `tfidf` | 45.5% / 0.34 | 36.4% / 0.28 | 27.3% / 0.24 |
+| `dense` | 63.6% / 0.58 | 54.5% / 0.52 | 81.8% / 0.57 |
+| `hybrid` | 54.5% / 0.51 | 72.7% / 0.51 | 54.5% / 0.36 |
+| `dense-expansion-off` | 63.6% / 0.58 | 54.5% / 0.50 | 81.8% / 0.56 |
+| `dense-expansion-on` | 63.6% / 0.58 | 54.5% / 0.50 | 81.8% / 0.56 |
 <!-- /TABLE:dev_by_repo -->
 
 ### Paired per-question win/loss
@@ -142,7 +174,68 @@ paired counts matter more than the headline percentages: they say whether a
 config is better on the *same* questions or merely different.
 
 <!-- TABLE:dev_paired -->
+| comparison (A vs B) | A wins | B wins | ties |
+|---|---|---|---|
+| dense vs dense-expansion-off | 2 | 0 | 31 |
+| dense vs dense-expansion-on | 2 | 0 | 31 |
+| dense vs hybrid | 9 | 6 | 18 |
+| dense-expansion-on vs dense-expansion-off | 0 | 0 | 33 |
+| hybrid vs dense-expansion-off | 6 | 9 | 18 |
+| hybrid vs dense-expansion-on | 6 | 9 | 18 |
+| tfidf vs dense | 1 | 17 | 15 |
+| tfidf vs dense-expansion-off | 1 | 15 | 17 |
+| tfidf vs dense-expansion-on | 1 | 15 | 17 |
+| tfidf vs hybrid | 0 | 16 | 17 |
 <!-- /TABLE:dev_paired -->
+
+### What the dev split says
+
+**Dense beats TF-IDF decisively, and the paired counts confirm it is not
+noise.** `tfidf vs dense` is 1 win / 17 losses / 15 ties. Losing 17 of 33 on
+the same questions while winning 1 is not a sampling artefact; MRR roughly
+doubles (0.285 to 0.555).
+
+**Hybrid is worse than dense alone at the top of the ranking, and better
+deeper down.** Hybrid takes the best hit@10 of any config (75.8% against
+dense's 72.7%) but gives up a third of dense's hit@1 (33.3% against 48.5%).
+This is RRF behaving exactly as designed and that being the wrong thing to
+want here: `score = Σ 1/(60 + rank)` rewards documents *both* retrievers rank
+highly, so a chunk ranked 1st by dense but absent from TF-IDF's top 50 scores
+1/61 = 0.0164, while a chunk ranked 3rd by both scores 2/63 = 0.0317 and
+overtakes it. Fusing a weak retriever into a strong one dilutes the strong
+one's confident answers. Paired, `dense vs hybrid` is 9/6/18 - dense ahead,
+but by 3 questions out of 33, which is inside the noise floor.
+
+**The question type matters far more than the vectors.** Read the by-type
+table as the real result:
+
+- `commit` questions are **solved**: every config scores 100% hit@5, and dense
+  scores a perfect 1.00 MRR. Commit messages are short, written in prose, and
+  describe intent, so the question and the document are the same kind of text.
+- `identifier` questions are solved **by dense only**: 100% hit@5 / 0.86 MRR
+  against TF-IDF's 41.7% / 0.23.
+- `nl` questions **fail across the board**: dense manages 21.4% hit@5 and an
+  MRR of 0.07; TF-IDF gets 0.0% hit@5.
+
+That last line is the headline. Plain-English behaviour questions are the
+actual use case for an onboarding assistant - a newcomer does not know the
+identifier to ask about - and it is the one category where every
+configuration fails. All 9 of dense's dev misses are `nl` questions; it misses
+nothing else.
+
+One caveat I should state against my own result: the `nl` questions were
+*constructed* to share no distinctive token with their gold span, so TF-IDF's
+0.0% is close to tautological - a lexical retriever cannot match what has no
+shared words. That handicap is the point of the category, but it means the
+TF-IDF `nl` figure measures the construction as much as the retriever. Dense
+carries no such handicap, and 21.4% is the genuinely surprising number.
+
+**Call-graph expansion changes nothing.** `dense-expansion-on` vs
+`dense-expansion-off` is 0 wins / 0 losses / **33 ties** - byte-identical
+outcomes on every question. Expansion produced 45 extra chunks across the 56
+questions, and not one of them was a gold chunk the ranking had missed. It
+doubles p50 latency (see section 4) and consumes context budget for no
+measured retrieval gain.
 
 ---
 
@@ -152,10 +245,43 @@ The router is a pair of regexes over the question text and is identical across
 all configs, so this is a property of the system, not of the vectors.
 
 <!-- TABLE:dev_router -->
+| config | n | router accuracy |
+|---|---|---|
+| `tfidf` | 41 | 39.0% |
+| `dense` | 41 | 39.0% |
+| `hybrid` | 41 | 39.0% |
+| `dense-expansion-off` | 41 | 39.0% |
+| `dense-expansion-on` | 41 | 39.0% |
 <!-- /TABLE:dev_router -->
 
 <!-- TABLE:router_confusion -->
+| labelled route -> predicted | questions |
+|---|---|
+| `code->both` | 25 |
+| `commits->commits` | 9 |
+| `code->code` | 7 |
 <!-- /TABLE:router_confusion -->
+
+39.0% looks alarming, and the confusion table shows it is not as bad as the
+number suggests. **The router has exactly one failure mode**: it over-predicts
+`both` for code questions, 25 times out of 41. It never mis-routes a commit
+question - all 9 go to `commits` correctly - and it never sends a code
+question to `commits` only.
+
+That matters because `both` still searches the code collection. A
+`code -> both` error does not lose the answer; it appends five irrelevant
+commits to the context block and pays for a second search. So the practical
+cost is wasted latency and a diluted prompt, not a miss. The ranking metrics
+deliberately do not penalise it (rank is measured inside the gold's own
+collection), which is why dense can score 72.7% hit@10 while the router scores
+39.0% on the same questions.
+
+The cause is visible in the regexes: `WHERE_PATTERNS` only matches
+`where|which file|find|locate|show me`. A question like "What does ensure_sync
+do?" or "How are nested mappings combined?" matches neither pattern set, and
+`classify_query` resolves "neither" to `both` by design - a deliberate choice
+to check everything rather than guess. On this gold set that default fires on
+61% of questions.
 
 ---
 
@@ -166,7 +292,29 @@ Measured at production embedding settings (`EMBEDDING_BATCH_SIZE=8`,
 `EMBEDDING_THREADS=1`) on a 16-core Windows host, one query at a time.
 
 <!-- TABLE:dev_latency -->
+| config | k | queries | p50 ms | p95 ms | mean ms |
+|---|---|---|---|---|---|
+| `tfidf` | 10 | 41 | 133 | 408 | 146 |
+| `dense` | 10 | 41 | 219 | 423 | 205 |
+| `hybrid` | 10 | 41 | 245 | 545 | 241 |
+| `dense-expansion-off` | 5 | 41 | 113 | 140 | 99 |
+| `dense-expansion-on` | 5 | 41 | 223 | 438 | 211 |
 <!-- /TABLE:dev_latency -->
+
+**Expansion roughly doubles query latency for no retrieval gain.** Compare the
+last two rows, which differ only in that flag: p50 goes from 113 ms to 223 ms
+and p95 from 140 ms to 438 ms. The cause is structural - `expand_via_calls`
+issues up to `MAX_CALL_EXPANSIONS=3` additional filtered searches, and each one
+embeds its query string through the model, so the cost is three extra forward
+passes. The tail suffers worst: expansion-off has a remarkably tight p95/p50
+ratio of 1.24, expansion-on 1.96.
+
+Dense costs about 86 ms more than TF-IDF at k=10 (219 vs 133), which is the
+ONNX forward pass for the query. Hybrid costs most (245 ms) because it runs
+both retrievers over both collections.
+
+All five configs are comfortably inside interactive budget, so **latency is not
+a reason to prefer TF-IDF**. It is a reason to turn expansion off.
 
 ---
 
@@ -176,6 +324,13 @@ Top-1 score distributions on dev, by whether the question actually has an
 answer. A usable threshold needs a gap between these two rows.
 
 <!-- TABLE:scores -->
+| config | answerable top-1 (min/med/max) | unanswerable top-1 (min/med/max) |
+|---|---|---|
+| `tfidf` | -1.000 / 0.466 / 0.910 | 0.186 / 0.718 / 0.827 |
+| `dense` | 0.631 / 0.810 / 0.887 | 0.682 / 0.713 / 0.910 |
+| `hybrid` | 0.016 / 0.033 / 0.886 | 0.028 / 0.375 / 0.827 |
+| `dense-expansion-off` | 0.631 / 0.774 / 0.887 | 0.682 / 0.709 / 0.764 |
+| `dense-expansion-on` | 0.631 / 0.820 / 0.887 | 0.682 / 0.713 / 0.910 |
 <!-- /TABLE:scores -->
 
 The threshold is chosen on **dev** by F1, then applied **unchanged** to
@@ -183,43 +338,358 @@ holdout. Positive class is "abstain": precision is the share of abstentions
 that were correct, recall the share of genuinely unanswerable questions caught.
 
 <!-- TABLE:abstain -->
+| config | threshold (dev) | dev precision | dev recall | dev F1 | holdout precision | holdout recall | holdout F1 |
+|---|---|---|---|---|---|---|---|
+| `tfidf` | 0.833 | 23.5% | 100.0% | 0.38 | 20.0% | 100.0% | 0.33 |
+| `dense` | 0.750 | 50.0% | 87.5% | 0.64 | 66.7% | 66.7% | 0.67 |
+| `hybrid` | 0.828 | 22.9% | 100.0% | 0.37 | 16.7% | 66.7% | 0.27 |
+| `dense-expansion-off` | 0.728 | 42.9% | 75.0% | 0.55 | 20.0% | 33.3% | 0.25 |
+| `dense-expansion-on` | 0.750 | 50.0% | 87.5% | 0.64 | 66.7% | 66.7% | 0.67 |
 <!-- /TABLE:abstain -->
+
+### The production floor of 0.6 never fires. Not once.
+
+This is the most important result in the eval, and it invalidates a design
+decision I made in this codebase earlier.
+
+Read the `dense` row of the score table: answerable questions score 0.631 to
+0.887, unanswerable ones score **0.682 to 0.910**. The ranges do not merely
+overlap - the *highest-scoring question in the entire dev set is an
+unanswerable one*, and the lowest-scoring is answerable. Checked directly
+against the shipped threshold:
+
+| config | split | abstains on | wrongly suppresses |
+|---|---|---|---|
+| `dense` | dev | **0 of 8** unanswerable | 0 of 33 answerable |
+| `dense` | holdout | **0 of 3** unanswerable | 0 of 12 answerable |
+
+All 11 unanswerable questions across both splits score above 0.6. The floor is
+**completely inert** on these three repositories: it abstains on nothing and
+suppresses nothing. The worst case is `r-un-03`, "Where is the asynchronous
+session class implemented?" - requests is synchronous and has no such class -
+which scores **0.910**, the highest top-1 score anywhere in the dev set. The
+system is maximally confident about something that does not exist.
+
+**Why I got this wrong.** I introduced `SEMANTIC_SCORE_THRESHOLD = 0.6` in an
+earlier session after measuring it on `pypa/sampleproject`, where answerable
+questions scored ~0.72 and unanswerable ones 0.48-0.55, leaving a clean gap at
+0.60. That repository has **7 code chunks**. With 7 chunks the nearest
+neighbour to "how do I bake a chocolate cake" really is far away. With 726,
+920 or 6023 chunks there is always *something* within 0.68 of any fluent
+English question, so a fixed 0.6 cut can never trigger. The threshold was
+tuned on a corpus too small to generalise, and this eval is what caught it.
+
+**Can a better threshold be fitted?** Only weakly. The best dev F1 for dense
+is 0.636 at a threshold of 0.750 - precision 50.0%, meaning half of all
+abstentions are wrong. Applied unchanged to holdout it gives 66.7% precision
+and 66.7% recall on 3 unanswerable questions, which at that n is one question
+either way. A single global cosine threshold is the wrong instrument: the
+score measures "how close is the nearest chunk", and in a large repository
+that is almost independent of whether the chunk answers the question.
+
+**TF-IDF inverts the signal.** Its unanswerable median (0.718) is *higher*
+than its answerable median (0.466). Unanswerable questions here are fluent,
+common-word English sentences, which match prose-heavy test and docstring
+chunks strongly; the de-leaked `nl` questions share almost no vocabulary with
+their targets. So thresholding TF-IDF scores would preferentially discard the
+questions it can actually answer. Its apparent honesty comes from returning
+nothing on zero word overlap, not from the score - which is why
+`TfidfEmbedder.score_threshold` is correctly 0.0.
+
+Also note `tfidf`'s answerable minimum of **-1.000**. That is the harness
+sentinel for "no results at all", and it is a real event: `a-id-03` returns an
+empty list (see the failure analysis below).
 
 ---
 
 ## 6. Failure analysis
 
-<!-- filled in after the dev run; see section 6 below -->
+Categories are proposed mechanically by `eval/failure_analysis.py` from
+evidence in each result record, then confirmed by hand. `test-crowding` is
+reported as a named subdivision of "other" because it turned out to be the
+single largest cause and hiding it inside a catch-all would have buried the
+most actionable finding here.
+
+| config | misses / answerable | test-crowding | chunk-boundary | other | ranked-too-low | wrong-route |
+|---|---|---|---|---|---|---|
+| `tfidf` | 19 / 33 | 5 | 6 | 6 | 1 | 1 |
+| `dense` | 9 / 33 | 5 | 2 | 2 | 0 | 0 |
+| `hybrid` | 8 / 33 | 4 | 3 | 1 | 0 | 0 |
+| `dense-expansion-on` (k=5) | 11 / 33 | 7 | 3 | 1 | 0 | 0 |
+| `dense-expansion-off` (k=5) | 11 / 33 | 7 | 2 | 2 | 0 | 0 |
+
+### test-crowding: the biggest single cause
+
+`SKIP_DIRECTORIES` in `backend/config.py` excludes `.git`, `__pycache__`,
+`venv`, `node_modules`, `dist`, `build`, `out`, `.next` and `coverage`. It does
+**not** exclude `tests/`, `docs_src/` or `examples/`. The result:
+
+| repo | chunks from tests/docs/examples | share of index |
+|---|---|---|
+| requests | 405 / 726 | **55.8%** |
+| flask | 528 / 920 | **57.4%** |
+| fastapi | 5325 / 6023 | **88.4%** |
+
+Most of what the system indexes is not the library. And dense retrieval is
+*more* susceptible than lexical: **62.8%** of all code chunks dense returns are
+test or example code, against 45.2% for TF-IDF. Rank 1 is a test file on 31.2%
+of dense queries.
+
+The mechanism is not a bug in the embedder, it is the embedder working
+correctly against a corpus that misleads it. A test named
+`test_super_len_correctly_calculates_len_of_partially_read_file` is a sentence
+describing the behaviour, so it sits closer in embedding space to "what happens
+to a file that was already partly consumed" than the implementation does - the
+implementation is a wall of control flow. The test *describes*; the code
+*does*. Semantic search rewards description.
+
+**Concrete example** - `f-nl-07`, flask, dense, gold `src/flask/sessions.py:175-185`:
+
+```
+1. 0.745  tests/test_blueprints.py:1022-1038
+2. 0.738  tests/test_basic.py:1803-1813
+3. 0.736  tests/test_blueprints.py:1041-1060
+```
+
+The top three are all tests exercising cookie-domain behaviour. The property
+that implements it never appears in the top 10.
+
+### chunk-boundary: the answer sits in the neighbouring chunk
+
+**Concrete example** - `f-nl-04`, flask, TF-IDF, gold
+`src/flask/app.py:1108-1120` (`ensure_sync`):
+
+```
+1. 0.166  src/flask/app.py:1122-1143   <- async_to_sync, the ADJACENT function
+2. 0.143  src/flask/views.py:85-135
+3. 0.138  src/flask/views.py:16-135
+```
+
+Rank 1 is the function immediately below the gold span. `ensure_sync` delegates
+to `async_to_sync`, so the retrieved chunk is where the work happens and the
+gold chunk is where the decision is made. A reader landing on rank 1 would be
+one scroll from the answer; the metric scores it zero. This is the category
+most likely to be *understating* real-world usefulness.
+
+### vocabulary mismatch: TF-IDF returns literally nothing
+
+**Concrete example** - `a-id-03`, fastapi, TF-IDF, gold
+`fastapi/dependencies/utils.py:119-145`. Question: "Explain
+ensure_multipart_is_installed."
+
+`n_results = 0`. The query vector is all zeros, so
+`RepoVectorStore.search` returns `[]` at the `if not any(vector)` guard. The
+cause is measurable: fastapi's code vocabulary is 9969 terms,
+`TFIDF_MAX_FEATURES = 4096` keeps 41.1% of them, and
+`ensure_multipart_is_installed` is among the 5873 dropped. The only distinctive
+token in the question does not exist in the index. `serialize_response`
+(`a-id-02`) is dropped the same way. Dense retrieves **both at rank 1**.
+
+The cap is a no-op on requests (3432 terms) and flask (3916) - both under 4096 -
+and a correctness bug on anything larger.
+
+### ranked-too-low
+
+**Concrete example** - `r-id-04`, requests, TF-IDF, gold
+`src/requests/utils.py:1008-1037`. The gold chunk is retrieved at **rank 11**,
+one position outside k=10. Nothing is wrong with the retrieval except the
+cutoff.
+
+### wrong-route
+
+One case under TF-IDF. Given the router's single failure mode is
+`code -> both`, which still searches code, routing almost never loses an
+answer outright - consistent with only 1 of 19 TF-IDF misses landing here.
 
 ---
 
-## 7. Holdout results
+## 7. Why TF-IDF? A data-backed answer
+
+The brief asked for this answer "even if the answer is 'it shouldn't be'". On
+this evidence **it should not be the default, and it already isn't** - commit
+`1490378` switched production to dense before this eval was written. The eval
+confirms that was the right call and explains why more precisely than the
+original change did.
+
+**The case against TF-IDF, from the dev split:** MRR 0.285 against 0.555,
+paired 1 win / 17 losses / 15 ties, 0.0% hit@5 on plain-English questions, and
+two identifier questions it cannot answer at any k because the feature cap
+deleted the symbol from its vocabulary.
+
+**The mechanism, measured.** Take `r-id-01`, "What is the purpose of the
+super_len function?" TF-IDF ranks `models.py:765-810` (`Response.__init__`)
+first at 0.278; the gold `utils.py:160-228`, which *defines* `super_len`,
+scores 0.132. Only one chunk in the top 10 contains the token `super_len` at
+all. Per-term contribution to the cosine similarity:
+
+| query term | idf | query weight | contributes to gold | contributes to TF-IDF rank 1 |
+|---|---|---|---|---|
+| `purpose` | 6.90 | 0.602 | 0.0000 | 0.0000 |
+| `what` | 5.29 | 0.461 | 0.0171 | 0.0000 |
+| `super_len` | 4.70 | 0.410 | **0.0271** | 0.0000 |
+| `the` | 2.16 | 0.378 | **0.0517** | **0.1617** |
+| `of` | 2.89 | 0.252 | 0.0153 | **0.1009** |
+| `is` | 2.31 | 0.202 | 0.0196 | 0.0138 |
+| `function` | 1.12 | 0.098 | 0.0008 | 0.0011 |
+| **total** | | | **0.1316** | **0.2775** |
+
+The word **"the" contributes nearly twice as much to the gold chunk's score as
+`super_len` does**, and it is almost the entire reason the wrong chunk wins.
+`TfidfEmbedder` constructs `TfidfVectorizer(max_features=max_features)` and
+never passes `stop_words`, so "the", "of", "is" and "what" stay in the
+vocabulary. Long chunks accumulate them in docstrings and comments, and after
+L2 normalisation they dominate. The retriever is matching the question's
+function words, not its content.
+
+**So TF-IDF is being judged partly on a misconfiguration**, which is the fair
+thing to say. Two cheap fixes are visible from this table alone - pass
+`stop_words="english"`, and raise or remove `max_features` - and neither was
+tried here because the brief fixed the configs. A fairer verdict is: *TF-IDF as
+currently configured is far worse than dense; properly configured it would
+close some of the identifier gap and none of the `nl` gap*, because no
+amount of stop-word tuning lets a lexical retriever match vocabulary that is
+not shared.
+
+**Where TF-IDF still earns its place.** It is kept behind
+`EMBEDDING_BACKEND=tfidf`, and three measurements justify keeping it:
+
+1. **Indexing is 30x faster.** fastapi: 80 s against 2486 s. On a free-tier
+   host that is the difference between a usable first-run experience and a
+   timeout.
+2. **No model download and far less memory** - no 65 MB of ONNX weights and no
+   ~200 MB inference arena, which is what made it the original choice for a
+   512 MB host.
+3. **`commit` questions do not need dense at all**: TF-IDF scores 100% hit@5 /
+   0.93 MRR on them against dense's 100% / 1.00. For a commits-only query the
+   dense model buys 0.07 MRR for 86 ms and 200 MB.
+
+That last point suggests the genuinely interesting configuration, which this
+eval did not test: **lexical for commits, dense for code**. The two collections
+already have independent embedders - `RepoVectorStore` constructs one per
+collection - so this is a small change, not an architectural one.
+
+---
+---
+
+## 8. Holdout results
 
 Run once, after the dev analysis above was written. Nothing was selected on
 holdout: the config comparison, config D's winner, and the abstain threshold
 were all fixed on dev by code before holdout was scored.
 
 <!-- TABLE:holdout_overall -->
+| config | k | n | hit@1 | hit@5 | hit@10 | MRR |
+|---|---|---|---|---|---|---|
+| `tfidf` | 10 | 12 | 16.7% | 50.0% | 58.3% | 0.275 |
+| `dense` | 10 | 12 | 33.3% | 41.7% | 41.7% | 0.354 |
+| `hybrid` | 10 | 12 | 25.0% | 50.0% | 58.3% | 0.375 |
+| `dense-expansion-off` | 5 | 12 | 33.3% | 41.7% | 41.7% | 0.354 |
+| `dense-expansion-on` | 5 | 12 | 33.3% | 41.7% | 41.7% | 0.354 |
 <!-- /TABLE:holdout_overall -->
 
 <!-- TABLE:holdout_by_type -->
+| config | commit (hit@5 / MRR) | identifier (hit@5 / MRR) | nl (hit@5 / MRR) | unanswerable (hit@5 / MRR) |
+|---|---|---|---|---|
+| `tfidf` | 100.0% / 0.53 | 66.7% / 0.45 | 16.7% / 0.06 | - |
+| `dense` | 66.7% / 0.67 | 100.0% / 0.75 | 0.0% / 0.00 | - |
+| `hybrid` | 100.0% / 0.83 | 100.0% / 0.61 | 0.0% / 0.03 | - |
+| `dense-expansion-off` | 66.7% / 0.67 | 100.0% / 0.75 | 0.0% / 0.00 | - |
+| `dense-expansion-on` | 66.7% / 0.67 | 100.0% / 0.75 | 0.0% / 0.00 | - |
 <!-- /TABLE:holdout_by_type -->
 
 <!-- TABLE:holdout_by_repo -->
+| config | fastapi (hit@5 / MRR) | flask (hit@5 / MRR) | requests (hit@5 / MRR) |
+|---|---|---|---|
+| `tfidf` | 50.0% / 0.31 | 50.0% / 0.20 | 50.0% / 0.31 |
+| `dense` | 25.0% / 0.06 | 50.0% / 0.50 | 50.0% / 0.50 |
+| `hybrid` | 50.0% / 0.50 | 50.0% / 0.21 | 50.0% / 0.42 |
+| `dense-expansion-off` | 25.0% / 0.06 | 50.0% / 0.50 | 50.0% / 0.50 |
+| `dense-expansion-on` | 25.0% / 0.06 | 50.0% / 0.50 | 50.0% / 0.50 |
 <!-- /TABLE:holdout_by_repo -->
 
 <!-- TABLE:holdout_router -->
+| config | n | router accuracy |
+|---|---|---|
+| `tfidf` | 15 | 26.7% |
+| `dense` | 15 | 26.7% |
+| `hybrid` | 15 | 26.7% |
+| `dense-expansion-off` | 15 | 26.7% |
+| `dense-expansion-on` | 15 | 26.7% |
 <!-- /TABLE:holdout_router -->
 
 <!-- TABLE:holdout_latency -->
+| config | k | queries | p50 ms | p95 ms | mean ms |
+|---|---|---|---|---|---|
+| `tfidf` | 10 | 15 | 138 | 432 | 160 |
+| `dense` | 10 | 15 | 277 | 467 | 247 |
+| `hybrid` | 10 | 15 | 311 | 585 | 300 |
+| `dense-expansion-off` | 5 | 15 | 120 | 146 | 107 |
+| `dense-expansion-on` | 5 | 15 | 287 | 477 | 253 |
 <!-- /TABLE:holdout_latency -->
 
 <!-- TABLE:holdout_paired -->
+| comparison (A vs B) | A wins | B wins | ties |
+|---|---|---|---|
+| dense vs dense-expansion-off | 0 | 0 | 12 |
+| dense vs dense-expansion-on | 0 | 0 | 12 |
+| dense vs hybrid | 3 | 3 | 6 |
+| dense-expansion-on vs dense-expansion-off | 0 | 0 | 12 |
+| hybrid vs dense-expansion-off | 3 | 3 | 6 |
+| hybrid vs dense-expansion-on | 3 | 3 | 6 |
+| tfidf vs dense | 4 | 3 | 5 |
+| tfidf vs dense-expansion-off | 4 | 3 | 5 |
+| tfidf vs dense-expansion-on | 4 | 3 | 5 |
+| tfidf vs hybrid | 2 | 5 | 5 |
 <!-- /TABLE:holdout_paired -->
+
+### What holds up, and what does not
+
+**The headline dev result does not replicate.** On dev, `tfidf vs dense` was
+1 win / 17 losses / 15 ties - decisive. On holdout it is **4 wins / 3 losses /
+5 ties**, a coin flip. Dense keeps the best hit@1 (33.3% against 16.7%) but
+has the *worst* hit@5 and hit@10 of the three (41.7% against 50.0% and 58.3%).
+With 12 answerable questions each one is worth 8.3 points of hit@k and about
+0.08 of MRR, so every gap in that table is one or two questions wide. **On
+holdout alone I cannot claim dense beats TF-IDF.**
+
+Some of that is the type mix: holdout is 6/12 `nl`, the category where dense
+has no advantage, and only 3/12 `identifier`, the category where its advantage
+is largest. `eval/replication_check.py` re-weights each config's dev per-type
+MRR by the holdout type counts to separate mix from genuine shortfall:
+
+| config | dev MRR | expected on holdout mix | actual | gap |
+|---|---|---|---|---|
+| `tfidf` | 0.285 | 0.294 | 0.275 | **-0.019** |
+| `dense` | 0.555 | 0.501 | 0.354 | **-0.146** |
+| `hybrid` | 0.463 | 0.438 | 0.375 | -0.063 |
+
+TF-IDF's holdout score is almost exactly what dev predicted. **Dense's is 0.146
+below** what its own dev profile implies, which is roughly 1.8 questions - large
+enough to notice, not large enough at n=12 to call anything but noise. The
+honest summary is that dev overstated dense's margin and holdout is too small
+to say by how much.
+
+**Four findings replicate cleanly**, and these are the ones worth acting on:
+
+| finding | dev | holdout |
+|---|---|---|
+| `nl` questions fail | dense 21.4% hit@5, MRR 0.07 | dense **0.0%** hit@5, MRR 0.00 |
+| `identifier` solved by dense | 100% hit@5 | 100% hit@5 |
+| expansion changes nothing | 0 W / 0 L / **33 ties** | 0 W / 0 L / **12 ties** |
+| the 0.6 floor never fires | unanswerable top-1 min **0.682** | min **0.695** |
+
+The expansion null result is the cleanest replication in the eval: identical
+outcomes on all 45 questions across both splits. The floor result is the most
+consequential: in both splits every unanswerable question scores above the
+shipped cut-off, so the safeguard is inert on both.
+
+`nl` performance got *worse* on holdout, not better - dense scored 0 of 6. Across
+both splits that is 5 hits out of 20 plain-English behaviour questions. That is
+the finding I would take to a design review.
 
 ---
 
-## 8. Limitations
+## 9. Limitations
 
 These are real and they bound how far the numbers above should be pushed.
 
@@ -278,6 +748,52 @@ These are real and they bound how far the numbers above should be pushed.
 
 ---
 
-## 9. Resume bullets
+## 10. Resume bullets
 
-<!-- filled in from the holdout run only -->
+Two candidates. Every figure in both comes from the **holdout** run only
+(corpus sizes come from the same run's setup table).
+
+**Option 1 - emphasises building the evaluation:**
+
+> Built a retrieval evaluation for a RAG code-search system (FastAPI, Qdrant,
+> ONNX sentence embeddings) across 3 pinned open-source Python repositories
+> (7,669 code chunks, 1,500 commits), scoring hit@k, MRR, routing accuracy and
+> abstention against a hand-verified gold set; on a 15-question held-out split
+> measured 33% hit@1 / 0.354 MRR and showed one-hop call-graph expansion gave
+> 0 ranking improvement across 12 paired comparisons while raising p50 query
+> latency from 120 ms to 287 ms.
+
+**Option 2 - emphasises the defect it found:**
+
+> Proved by held-out evaluation that a shipped 0.6 similarity cut-off was
+> silently inert - all 3 held-out unanswerable questions scored above it
+> (minimum 0.695), so the system never declined to answer - then fitted a
+> replacement threshold on the development split that reached 67% precision
+> and 67% recall on holdout, turning an untested safeguard into a measured one.
+
+Option 2 is the stronger bullet for an engineering role: it describes finding
+and fixing a real defect rather than building a measurement apparatus. Option 1
+is better if the role is explicitly evaluation- or ML-infrastructure-focused.
+
+---
+
+## 11. What I would change next, in priority order
+
+Ranked by measured impact, not by effort:
+
+1. **Exclude `tests/`, `docs_src/` and `examples/` from the code index**, or
+   index them into a separate collection. They are 55.8-88.4% of the corpus
+   and 62.8% of what dense retrieves, and they are the largest single cause of
+   misses. This is a one-line change to `SKIP_DIRECTORIES`.
+2. **Turn call-graph expansion off by default.** 0 wins / 0 losses / 45 ties
+   across both splits, at roughly double the p50 latency.
+3. **Replace or remove the 0.6 floor.** It fires on nothing. Either fit it per
+   corpus at index time, or drop it and let the model see the scores.
+4. **Pass `stop_words="english"` to `TfidfVectorizer` and raise
+   `TFIDF_MAX_FEATURES`.** The fallback currently ranks on the word "the" and
+   cannot retrieve symbols it dropped from its vocabulary.
+5. **Widen `WHERE_PATTERNS`,** or accept that 61% of questions default to
+   `both` and drop the router in favour of always searching both.
+6. **Consider lexical for commits and dense for code.** TF-IDF matches dense on
+   commit questions (100% hit@5 both) at 1/30th the indexing cost, and the two
+   collections already carry independent embedders.

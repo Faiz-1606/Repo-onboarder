@@ -1,0 +1,1119 @@
+{
+  "generated_for_split": "all",
+  "ranking_k": 10,
+  "production_k": 5,
+  "question_counts": {
+    "total": 56,
+    "by_type": {
+      "identifier": 15,
+      "nl": 20,
+      "commit": 10,
+      "unanswerable": 11
+    },
+    "by_repo": {
+      "requests": 19,
+      "flask": 19,
+      "fastapi": 18
+    },
+    "by_split": {
+      "dev": 41,
+      "holdout": 15
+    }
+  },
+  "corpus": {
+    "fastapi": {
+      "commit": "05e6df7e906c3decba377c37548019973f40bf15",
+      "code_chunks": 6023,
+      "commit_chunks": 500,
+      "files_seen": 1237,
+      "index_seconds": {
+        "dense": 2486.1,
+        "tfidf": 80.2
+      }
+    },
+    "flask": {
+      "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+      "code_chunks": 920,
+      "commit_chunks": 500,
+      "files_seen": 83,
+      "index_seconds": {
+        "dense": 600.8,
+        "tfidf": 6.7
+      }
+    },
+    "requests": {
+      "commit": "3c7baaa05ab4aa49cc819ce3a819d260de19c157",
+      "code_chunks": 726,
+      "commit_chunks": 500,
+      "files_seen": 37,
+      "index_seconds": {
+        "dense": 484.2,
+        "tfidf": 5.4
+      }
+    }
+  },
+  "configs": {
+    "tfidf": {
+      "config": "tfidf",
+      "k": 10,
+      "dev": {
+        "overall": {
+          "n": 33,
+          "hit_at_1": 0.2121,
+          "hit_at_5": 0.3636,
+          "hit_at_10": 0.4242,
+          "mrr": 0.2846
+        },
+        "by_type": {
+          "commit": {
+            "n": 7,
+            "hit_at_1": 0.8571,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.9286
+          },
+          "identifier": {
+            "n": 12,
+            "hit_at_1": 0.0833,
+            "hit_at_5": 0.4167,
+            "hit_at_10": 0.5,
+            "mrr": 0.2326
+          },
+          "nl": {
+            "n": 14,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.0,
+            "hit_at_10": 0.0714,
+            "mrr": 0.0071
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 11,
+            "hit_at_1": 0.2727,
+            "hit_at_5": 0.4545,
+            "hit_at_10": 0.4545,
+            "mrr": 0.3364
+          },
+          "flask": {
+            "n": 11,
+            "hit_at_1": 0.1818,
+            "hit_at_5": 0.3636,
+            "hit_at_10": 0.5455,
+            "mrr": 0.2818
+          },
+          "requests": {
+            "n": 11,
+            "hit_at_1": 0.1818,
+            "hit_at_5": 0.2727,
+            "hit_at_10": 0.2727,
+            "mrr": 0.2355
+          }
+        },
+        "router": {
+          "n": 41,
+          "accuracy": 0.3902,
+          "confusion": {
+            "code->both": 25,
+            "code->code": 7,
+            "commits->commits": 9
+          }
+        },
+        "latency": {
+          "n": 41,
+          "p50_ms": 132.86,
+          "p95_ms": 407.5,
+          "mean_ms": 145.79
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 12,
+          "hit_at_1": 0.1667,
+          "hit_at_5": 0.5,
+          "hit_at_10": 0.5833,
+          "mrr": 0.2749
+        },
+        "by_type": {
+          "commit": {
+            "n": 3,
+            "hit_at_1": 0.3333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.5278
+          },
+          "identifier": {
+            "n": 3,
+            "hit_at_1": 0.3333,
+            "hit_at_5": 0.6667,
+            "hit_at_10": 0.6667,
+            "mrr": 0.447
+          },
+          "nl": {
+            "n": 6,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.1667,
+            "hit_at_10": 0.3333,
+            "mrr": 0.0625
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.25,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.3125
+          },
+          "flask": {
+            "n": 4,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.75,
+            "mrr": 0.1998
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.25,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.3125
+          }
+        },
+        "router": {
+          "n": 15,
+          "accuracy": 0.2667,
+          "confusion": {
+            "code->both": 11,
+            "code->code": 1,
+            "commits->commits": 3
+          }
+        },
+        "latency": {
+          "n": 15,
+          "p50_ms": 137.56,
+          "p95_ms": 431.9,
+          "mean_ms": 159.51
+        }
+      },
+      "abstention": {
+        "dev_top1_answerable": {
+          "n": 33,
+          "min": -1.0,
+          "median": 0.4664,
+          "max": 0.9101
+        },
+        "dev_top1_unanswerable": {
+          "n": 8,
+          "min": 0.1861,
+          "median": 0.7182,
+          "max": 0.8268
+        },
+        "holdout_top1_answerable": {
+          "n": 12,
+          "min": 0.147,
+          "median": 0.2801,
+          "max": 0.8072
+        },
+        "holdout_top1_unanswerable": {
+          "n": 3,
+          "min": 0.203,
+          "median": 0.229,
+          "max": 0.3241
+        },
+        "chosen_on_dev": {
+          "threshold": 0.8333,
+          "precision": 0.2353,
+          "recall": 1.0,
+          "f1": 0.381,
+          "n_abstained": 34,
+          "n_unanswerable": 8
+        },
+        "applied_to_holdout": {
+          "threshold": 0.8333,
+          "precision": 0.2,
+          "recall": 1.0,
+          "f1": 0.3333,
+          "n_abstained": 15,
+          "n_unanswerable": 3
+        }
+      }
+    },
+    "dense": {
+      "config": "dense",
+      "k": 10,
+      "dev": {
+        "overall": {
+          "n": 33,
+          "hit_at_1": 0.4848,
+          "hit_at_5": 0.6667,
+          "hit_at_10": 0.7273,
+          "mrr": 0.5553
+        },
+        "by_type": {
+          "commit": {
+            "n": 7,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 12,
+            "hit_at_1": 0.75,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.8611
+          },
+          "nl": {
+            "n": 14,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.2143,
+            "hit_at_10": 0.3571,
+            "mrr": 0.0708
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.6364,
+            "hit_at_10": 0.6364,
+            "mrr": 0.5758
+          },
+          "flask": {
+            "n": 11,
+            "hit_at_1": 0.4545,
+            "hit_at_5": 0.5455,
+            "hit_at_10": 0.6364,
+            "mrr": 0.5152
+          },
+          "requests": {
+            "n": 11,
+            "hit_at_1": 0.4545,
+            "hit_at_5": 0.8182,
+            "hit_at_10": 0.9091,
+            "mrr": 0.575
+          }
+        },
+        "router": {
+          "n": 41,
+          "accuracy": 0.3902,
+          "confusion": {
+            "code->both": 25,
+            "code->code": 7,
+            "commits->commits": 9
+          }
+        },
+        "latency": {
+          "n": 41,
+          "p50_ms": 219.28,
+          "p95_ms": 423.14,
+          "mean_ms": 205.28
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 12,
+          "hit_at_1": 0.3333,
+          "hit_at_5": 0.4167,
+          "hit_at_10": 0.4167,
+          "mrr": 0.3542
+        },
+        "by_type": {
+          "commit": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 0.6667,
+            "hit_at_10": 0.6667,
+            "mrr": 0.6667
+          },
+          "identifier": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.75
+          },
+          "nl": {
+            "n": 6,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.0,
+            "hit_at_10": 0.0,
+            "mrr": 0.0
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.0625
+          },
+          "flask": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.5
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.5
+          }
+        },
+        "router": {
+          "n": 15,
+          "accuracy": 0.2667,
+          "confusion": {
+            "code->both": 11,
+            "code->code": 1,
+            "commits->commits": 3
+          }
+        },
+        "latency": {
+          "n": 15,
+          "p50_ms": 276.66,
+          "p95_ms": 467.33,
+          "mean_ms": 247.18
+        }
+      },
+      "abstention": {
+        "dev_top1_answerable": {
+          "n": 33,
+          "min": 0.6308,
+          "median": 0.8105,
+          "max": 0.8873
+        },
+        "dev_top1_unanswerable": {
+          "n": 8,
+          "min": 0.6822,
+          "median": 0.7132,
+          "max": 0.9101
+        },
+        "holdout_top1_answerable": {
+          "n": 12,
+          "min": 0.7186,
+          "median": 0.8213,
+          "max": 0.8781
+        },
+        "holdout_top1_unanswerable": {
+          "n": 3,
+          "min": 0.6945,
+          "median": 0.7387,
+          "max": 0.8207
+        },
+        "chosen_on_dev": {
+          "threshold": 0.7496,
+          "precision": 0.5,
+          "recall": 0.875,
+          "f1": 0.6364,
+          "n_abstained": 14,
+          "n_unanswerable": 8
+        },
+        "applied_to_holdout": {
+          "threshold": 0.7496,
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "f1": 0.6667,
+          "n_abstained": 3,
+          "n_unanswerable": 3
+        }
+      }
+    },
+    "hybrid": {
+      "config": "hybrid",
+      "k": 10,
+      "dev": {
+        "overall": {
+          "n": 33,
+          "hit_at_1": 0.3333,
+          "hit_at_5": 0.6061,
+          "hit_at_10": 0.7576,
+          "mrr": 0.463
+        },
+        "by_type": {
+          "commit": {
+            "n": 7,
+            "hit_at_1": 0.8571,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.9286
+          },
+          "identifier": {
+            "n": 12,
+            "hit_at_1": 0.4167,
+            "hit_at_5": 0.75,
+            "hit_at_10": 1.0,
+            "mrr": 0.6002
+          },
+          "nl": {
+            "n": 14,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.2857,
+            "hit_at_10": 0.4286,
+            "mrr": 0.1126
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 11,
+            "hit_at_1": 0.4545,
+            "hit_at_5": 0.5455,
+            "hit_at_10": 0.6364,
+            "mrr": 0.513
+          },
+          "flask": {
+            "n": 11,
+            "hit_at_1": 0.3636,
+            "hit_at_5": 0.7273,
+            "hit_at_10": 0.8182,
+            "mrr": 0.513
+          },
+          "requests": {
+            "n": 11,
+            "hit_at_1": 0.1818,
+            "hit_at_5": 0.5455,
+            "hit_at_10": 0.8182,
+            "mrr": 0.363
+          }
+        },
+        "router": {
+          "n": 41,
+          "accuracy": 0.3902,
+          "confusion": {
+            "code->both": 25,
+            "code->code": 7,
+            "commits->commits": 9
+          }
+        },
+        "latency": {
+          "n": 41,
+          "p50_ms": 245.19,
+          "p95_ms": 544.58,
+          "mean_ms": 240.85
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 12,
+          "hit_at_1": 0.25,
+          "hit_at_5": 0.5,
+          "hit_at_10": 0.5833,
+          "mrr": 0.375
+        },
+        "by_type": {
+          "commit": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.8333
+          },
+          "identifier": {
+            "n": 3,
+            "hit_at_1": 0.3333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.6111
+          },
+          "nl": {
+            "n": 6,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.0,
+            "hit_at_10": 0.1667,
+            "mrr": 0.0278
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.5
+          },
+          "flask": {
+            "n": 4,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.2083
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.25,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.75,
+            "mrr": 0.4167
+          }
+        },
+        "router": {
+          "n": 15,
+          "accuracy": 0.2667,
+          "confusion": {
+            "code->both": 11,
+            "code->code": 1,
+            "commits->commits": 3
+          }
+        },
+        "latency": {
+          "n": 15,
+          "p50_ms": 311.48,
+          "p95_ms": 584.82,
+          "mean_ms": 299.61
+        }
+      },
+      "abstention": {
+        "dev_top1_answerable": {
+          "n": 33,
+          "min": 0.0164,
+          "median": 0.0328,
+          "max": 0.8857
+        },
+        "dev_top1_unanswerable": {
+          "n": 8,
+          "min": 0.028,
+          "median": 0.3753,
+          "max": 0.8268
+        },
+        "holdout_top1_answerable": {
+          "n": 12,
+          "min": 0.0247,
+          "median": 0.7123,
+          "max": 0.8781
+        },
+        "holdout_top1_unanswerable": {
+          "n": 3,
+          "min": 0.0323,
+          "median": 0.7308,
+          "max": 0.896
+        },
+        "chosen_on_dev": {
+          "threshold": 0.8282,
+          "precision": 0.2286,
+          "recall": 1.0,
+          "f1": 0.3721,
+          "n_abstained": 35,
+          "n_unanswerable": 8
+        },
+        "applied_to_holdout": {
+          "threshold": 0.8282,
+          "precision": 0.1667,
+          "recall": 0.6667,
+          "f1": 0.2667,
+          "n_abstained": 12,
+          "n_unanswerable": 3
+        }
+      }
+    },
+    "dense-expansion-on": {
+      "config": "dense-expansion-on",
+      "k": 5,
+      "dev": {
+        "overall": {
+          "n": 33,
+          "hit_at_1": 0.4848,
+          "hit_at_5": 0.6667,
+          "hit_at_10": 0.6667,
+          "mrr": 0.5465
+        },
+        "by_type": {
+          "commit": {
+            "n": 7,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 12,
+            "hit_at_1": 0.75,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.8611
+          },
+          "nl": {
+            "n": 14,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.2143,
+            "hit_at_10": 0.2143,
+            "mrr": 0.05
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.6364,
+            "hit_at_10": 0.6364,
+            "mrr": 0.5758
+          },
+          "flask": {
+            "n": 11,
+            "hit_at_1": 0.4545,
+            "hit_at_5": 0.5455,
+            "hit_at_10": 0.5455,
+            "mrr": 0.5
+          },
+          "requests": {
+            "n": 11,
+            "hit_at_1": 0.4545,
+            "hit_at_5": 0.8182,
+            "hit_at_10": 0.8182,
+            "mrr": 0.5636
+          }
+        },
+        "router": {
+          "n": 41,
+          "accuracy": 0.3902,
+          "confusion": {
+            "code->both": 25,
+            "code->code": 7,
+            "commits->commits": 9
+          }
+        },
+        "latency": {
+          "n": 41,
+          "p50_ms": 223.41,
+          "p95_ms": 438.47,
+          "mean_ms": 211.24
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 12,
+          "hit_at_1": 0.3333,
+          "hit_at_5": 0.4167,
+          "hit_at_10": 0.4167,
+          "mrr": 0.3542
+        },
+        "by_type": {
+          "commit": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 0.6667,
+            "hit_at_10": 0.6667,
+            "mrr": 0.6667
+          },
+          "identifier": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.75
+          },
+          "nl": {
+            "n": 6,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.0,
+            "hit_at_10": 0.0,
+            "mrr": 0.0
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.0625
+          },
+          "flask": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.5
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.5
+          }
+        },
+        "router": {
+          "n": 15,
+          "accuracy": 0.2667,
+          "confusion": {
+            "code->both": 11,
+            "code->code": 1,
+            "commits->commits": 3
+          }
+        },
+        "latency": {
+          "n": 15,
+          "p50_ms": 286.58,
+          "p95_ms": 476.53,
+          "mean_ms": 252.87
+        }
+      },
+      "abstention": {
+        "dev_top1_answerable": {
+          "n": 33,
+          "min": 0.6308,
+          "median": 0.8199,
+          "max": 0.8873
+        },
+        "dev_top1_unanswerable": {
+          "n": 8,
+          "min": 0.6822,
+          "median": 0.7132,
+          "max": 0.9101
+        },
+        "holdout_top1_answerable": {
+          "n": 12,
+          "min": 0.7186,
+          "median": 0.8213,
+          "max": 0.8781
+        },
+        "holdout_top1_unanswerable": {
+          "n": 3,
+          "min": 0.6945,
+          "median": 0.7387,
+          "max": 0.8207
+        },
+        "chosen_on_dev": {
+          "threshold": 0.7496,
+          "precision": 0.5,
+          "recall": 0.875,
+          "f1": 0.6364,
+          "n_abstained": 14,
+          "n_unanswerable": 8
+        },
+        "applied_to_holdout": {
+          "threshold": 0.7496,
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "f1": 0.6667,
+          "n_abstained": 3,
+          "n_unanswerable": 3
+        }
+      }
+    },
+    "dense-expansion-off": {
+      "config": "dense-expansion-off",
+      "k": 5,
+      "dev": {
+        "overall": {
+          "n": 33,
+          "hit_at_1": 0.4848,
+          "hit_at_5": 0.6667,
+          "hit_at_10": 0.6667,
+          "mrr": 0.5465
+        },
+        "by_type": {
+          "commit": {
+            "n": 7,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 12,
+            "hit_at_1": 0.75,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.8611
+          },
+          "nl": {
+            "n": 14,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.2143,
+            "hit_at_10": 0.2143,
+            "mrr": 0.05
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.6364,
+            "hit_at_10": 0.6364,
+            "mrr": 0.5758
+          },
+          "flask": {
+            "n": 11,
+            "hit_at_1": 0.4545,
+            "hit_at_5": 0.5455,
+            "hit_at_10": 0.5455,
+            "mrr": 0.5
+          },
+          "requests": {
+            "n": 11,
+            "hit_at_1": 0.4545,
+            "hit_at_5": 0.8182,
+            "hit_at_10": 0.8182,
+            "mrr": 0.5636
+          }
+        },
+        "router": {
+          "n": 41,
+          "accuracy": 0.3902,
+          "confusion": {
+            "code->both": 25,
+            "code->code": 7,
+            "commits->commits": 9
+          }
+        },
+        "latency": {
+          "n": 41,
+          "p50_ms": 113.27,
+          "p95_ms": 139.73,
+          "mean_ms": 99.4
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 12,
+          "hit_at_1": 0.3333,
+          "hit_at_5": 0.4167,
+          "hit_at_10": 0.4167,
+          "mrr": 0.3542
+        },
+        "by_type": {
+          "commit": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 0.6667,
+            "hit_at_10": 0.6667,
+            "mrr": 0.6667
+          },
+          "identifier": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.75
+          },
+          "nl": {
+            "n": 6,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.0,
+            "hit_at_10": 0.0,
+            "mrr": 0.0
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.0625
+          },
+          "flask": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.5
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.5
+          }
+        },
+        "router": {
+          "n": 15,
+          "accuracy": 0.2667,
+          "confusion": {
+            "code->both": 11,
+            "code->code": 1,
+            "commits->commits": 3
+          }
+        },
+        "latency": {
+          "n": 15,
+          "p50_ms": 120.3,
+          "p95_ms": 146.2,
+          "mean_ms": 107.31
+        }
+      },
+      "abstention": {
+        "dev_top1_answerable": {
+          "n": 33,
+          "min": 0.6308,
+          "median": 0.7745,
+          "max": 0.8873
+        },
+        "dev_top1_unanswerable": {
+          "n": 8,
+          "min": 0.6822,
+          "median": 0.7093,
+          "max": 0.7636
+        },
+        "holdout_top1_answerable": {
+          "n": 12,
+          "min": 0.6585,
+          "median": 0.7652,
+          "max": 0.8731
+        },
+        "holdout_top1_unanswerable": {
+          "n": 3,
+          "min": 0.6705,
+          "median": 0.7387,
+          "max": 0.7387
+        },
+        "chosen_on_dev": {
+          "threshold": 0.7283,
+          "precision": 0.4286,
+          "recall": 0.75,
+          "f1": 0.5455,
+          "n_abstained": 14,
+          "n_unanswerable": 8
+        },
+        "applied_to_holdout": {
+          "threshold": 0.7283,
+          "precision": 0.2,
+          "recall": 0.3333,
+          "f1": 0.25,
+          "n_abstained": 5,
+          "n_unanswerable": 3
+        }
+      }
+    }
+  },
+  "paired": {
+    "tfidf vs dense [dev]": {
+      "wins": 1,
+      "losses": 17,
+      "ties": 15
+    },
+    "tfidf vs dense [holdout]": {
+      "wins": 4,
+      "losses": 3,
+      "ties": 5
+    },
+    "tfidf vs hybrid [dev]": {
+      "wins": 0,
+      "losses": 16,
+      "ties": 17
+    },
+    "tfidf vs hybrid [holdout]": {
+      "wins": 2,
+      "losses": 5,
+      "ties": 5
+    },
+    "tfidf vs dense-expansion-on [dev]": {
+      "wins": 1,
+      "losses": 15,
+      "ties": 17
+    },
+    "tfidf vs dense-expansion-on [holdout]": {
+      "wins": 4,
+      "losses": 3,
+      "ties": 5
+    },
+    "tfidf vs dense-expansion-off [dev]": {
+      "wins": 1,
+      "losses": 15,
+      "ties": 17
+    },
+    "tfidf vs dense-expansion-off [holdout]": {
+      "wins": 4,
+      "losses": 3,
+      "ties": 5
+    },
+    "dense vs hybrid [dev]": {
+      "wins": 9,
+      "losses": 6,
+      "ties": 18
+    },
+    "dense vs hybrid [holdout]": {
+      "wins": 3,
+      "losses": 3,
+      "ties": 6
+    },
+    "dense vs dense-expansion-on [dev]": {
+      "wins": 2,
+      "losses": 0,
+      "ties": 31
+    },
+    "dense vs dense-expansion-on [holdout]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 12
+    },
+    "dense vs dense-expansion-off [dev]": {
+      "wins": 2,
+      "losses": 0,
+      "ties": 31
+    },
+    "dense vs dense-expansion-off [holdout]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 12
+    },
+    "hybrid vs dense-expansion-on [dev]": {
+      "wins": 6,
+      "losses": 9,
+      "ties": 18
+    },
+    "hybrid vs dense-expansion-on [holdout]": {
+      "wins": 3,
+      "losses": 3,
+      "ties": 6
+    },
+    "hybrid vs dense-expansion-off [dev]": {
+      "wins": 6,
+      "losses": 9,
+      "ties": 18
+    },
+    "hybrid vs dense-expansion-off [holdout]": {
+      "wins": 3,
+      "losses": 3,
+      "ties": 6
+    },
+    "dense-expansion-on vs dense-expansion-off [dev]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 33
+    },
+    "dense-expansion-on vs dense-expansion-off [holdout]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 12
+    }
+  }
+}

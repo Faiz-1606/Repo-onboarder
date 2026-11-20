@@ -235,10 +235,86 @@ size — lives in [`backend/config.py`](backend/config.py).
 pytest
 ```
 
-91 tests covering AST chunking, git history extraction (against a real git repo
+137 tests covering AST chunking, git history extraction (against a real git repo
 built in a fixture, not a mocked `subprocess`), query routing, vector search and
 payload filtering, answer synthesis with its fallbacks, and all four HTTP
 routes. The suite needs no model and no network connection.
+
+---
+
+## Retrieval evaluation
+
+`eval/` holds a retrieval evaluation against three pinned open-source Python
+repositories (`psf/requests`, `pallets/flask`, `fastapi/fastapi`) and a
+56-question hand-built gold set. **No LLM is called anywhere in it** — this
+measures retrieval only.
+
+### Rerunning it
+
+```bash
+bash eval/clone_corpus.sh
+```
+
+```bash
+python eval/validate_gold.py
+```
+
+```bash
+python eval/parity_check.py
+```
+
+```bash
+python eval/run_eval.py --config all --split all
+```
+
+```bash
+python eval/render_report.py --inject
+```
+
+`--config` takes `tfidf`, `dense`, `hybrid`, `expansion` or `all`; `--split`
+takes `dev`, `holdout` or `all`; `--repos` takes a comma-separated subset for a
+faster check. The clones and the chunk cache are gitignored — `eval/repos.json`
+records the pinned commits so the corpus is reproducible without vendoring
+three upstream repositories.
+
+Expect roughly an hour: indexing 7,669 code chunks through the embedding model
+at production settings (`EMBEDDING_BATCH_SIZE=8`, `EMBEDDING_THREADS=1`)
+dominates the runtime.
+
+### Headline result — 15-question holdout split
+
+| config | k | n | hit@1 | hit@5 | hit@10 | MRR |
+|---|---|---|---|---|---|---|
+| `tfidf` | 10 | 12 | 16.7% | 50.0% | 58.3% | 0.275 |
+| `dense` | 10 | 12 | 33.3% | 41.7% | 41.7% | 0.354 |
+| `hybrid` | 10 | 12 | 25.0% | 50.0% | 58.3% | 0.375 |
+| `dense-expansion-off` | 5 | 12 | 33.3% | 41.7% | 41.7% | 0.354 |
+| `dense-expansion-on` | 5 | 12 | 33.3% | 41.7% | 41.7% | 0.354 |
+
+With 12 answerable questions each one is worth 8.3 points of hit@k, so these
+gaps are one or two questions wide and **no config is distinguishable from
+another on holdout alone**. Dense's clear win on the development split (1 win /
+17 losses / 15 ties against TF-IDF) does not replicate here (4 / 3 / 5).
+
+Four findings do replicate across both splits, and they are the useful output:
+
+- **Plain-English behaviour questions fail.** Dense scores 0 of 6 on holdout
+  and 21.4% hit@5 on dev. Identifier and commit questions are close to solved;
+  the category a newcomer actually needs is the one that does not work.
+- **One-hop call-graph expansion contributes nothing** — 0 wins / 0 losses /
+  45 ties across both splits — while roughly doubling p50 latency, 120 ms to
+  287 ms.
+- **The `SCORE_THRESHOLD=0.6` floor never fires.** Every unanswerable question
+  in both splits scores above it (minimum 0.695). It was tuned on a 7-chunk
+  repository and does not generalise.
+- **Most of the index is not the library.** `SKIP_DIRECTORIES` does not exclude
+  `tests/`, `docs_src/` or `examples/`, which are 55.8%–88.4% of the chunks and
+  62.8% of what dense retrieves.
+
+`eval/REPORT.md` has the full tables, the failure analysis with worked
+examples, a data-backed answer to "why TF-IDF?", the limitations, and a
+prioritised list of what to change. `eval/SPOT_CHECK.md` is 15 gold labels laid
+out for a human to verify by hand.
 
 ---
 

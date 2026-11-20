@@ -32,7 +32,21 @@ window, and no `nl` question shares a distinctive token with its gold span.
 
 ## Post-commit changes
 
-None yet.
+**None.** After the full run, `eval/failure_analysis.py` was reviewed for every
+miss in every config and proposed `label-error` for none of them. Two misses
+were examined by hand as label candidates and both labels were kept:
+
+| id | why it looked like a label error | why the label stands |
+|---|---|---|
+| `f-nl-05` | dense ranked `src/flask/sansio/app.py:508-519` first, and flask handles root paths in `sansio/scaffold.py` too | the question asks how the folder is *worked out*, which is `get_root_path` in `helpers.py`; the other sites consume its result |
+| `a-nl-03` | dense ranked `fastapi/dependencies/utils.py:884-905` first | that code merges values during dependency solving; `deep_dict_update` in `utils.py` is the general nested-mapping merge the question describes |
+
+Note that keeping a label is the costly choice here - both of these would have
+become hits had I moved the gold to what the retriever returned. That is
+exactly the pressure this file exists to resist.
+
+The 15-question human spot check in `SPOT_CHECK.md` has **not** been done yet.
+If it finds a bad label, the correction belongs below using the template.
 
 <!--
 Template for an entry:
