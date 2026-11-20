@@ -6,7 +6,7 @@ committed and a config has been run against it, only labels that are
 *verifiably wrong* may be fixed — never labels that merely make the numbers
 look better.
 
-The gold set was committed in `a5b1e22` before any retrieval config was run.
+The gold set was committed in `9fe9026` before any retrieval config was run.
 
 ## Pre-commit (not label changes, recorded for completeness)
 
