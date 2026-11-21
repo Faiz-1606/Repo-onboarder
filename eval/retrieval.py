@@ -26,7 +26,7 @@ from __future__ import annotations
 import shutil
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from backend.config import (
@@ -36,8 +36,10 @@ from backend.config import (
     SEMANTIC_SCORE_THRESHOLD,
 )
 
-# The app's own router and expander. Not copies.
-from backend.retrieve import classify_query, expand_via_calls
+# The app's own router, expander and down-ranking search. Not copies - the
+# eval must measure the shipped implementation, not a parallel one.
+from backend.rerank import payload_text, rerank_scores
+from backend.retrieve import classify_query, expand_via_calls, search_code
 from backend.vectorstore import (
     FastEmbedEmbedder,
     RepoVectorStore,
@@ -64,6 +66,7 @@ class Result:
     commit_hash: str | None = None
     name: str | None = None
     via_expansion: bool = False
+    rerank_score: float | None = None
 
 
 @dataclass(frozen=True)
@@ -80,6 +83,17 @@ class RetrievalConfig:
     # How deep each ranked list is read before fusing - deeper than k, so RRF
     # can promote something one vector type ranked badly.
     fusion_depth: int = 50
+
+    # Index hygiene. `exclude_non_library` selects the corpus variant, so it is
+    # an index-time choice and the caller must hand this config the matching
+    # RepoIndex. `non_library_penalty` is a query-time choice and works against
+    # the full index.
+    exclude_non_library: bool = False
+    non_library_penalty: float = 1.0
+
+    # 0 disables cross-encoder reranking. Any higher value reranks that many
+    # of the top code results and reorders them by the cross-encoder logit.
+    rerank_top_n: int = 0
 
     def stores_needed(self) -> tuple[str, ...]:
         return (TFIDF, DENSE) if self.vectors == HYBRID else (self.vectors,)
@@ -226,7 +240,16 @@ def _ranked_hits(
         # applied to it. The harness thresholds hybrid on its own scale.
         return [(hit, score) for _k, score, hit in fused][:k]
 
-    hits = _search(index, config.vectors, collection, query, k)
+    if collection == CODE_COLLECTION and config.non_library_penalty < 1.0:
+        # The shipped implementation, which over-fetches before penalising so
+        # the penalty can actually promote library code from below the cutoff.
+        hits = search_code(
+            index.stores[config.vectors], query, top_k=k,
+            penalty=config.non_library_penalty,
+        )
+    else:
+        hits = _search(index, config.vectors, collection, query, k)
+
     if config.score_floor is not None:
         hits = [h for h in hits if h.score >= config.score_floor]
     return [(hit, hit.score) for hit in hits]
@@ -249,9 +272,33 @@ def retrieve(
 
     if route in ("code", "both"):
         ranked = _ranked_hits(index, CODE_COLLECTION, query, k, config)
-        results.extend(
-            _to_result(CODE_COLLECTION, hit, score=score) for hit, score in ranked
-        )
+
+        rerank_by_key: dict[str, float] = {}
+        if config.rerank_top_n:
+            # Reranking reads a deeper shortlist than k, then keeps the best k.
+            # Reranking only the top k could reorder them but never rescue a
+            # chunk the bi-encoder ranked below the cutoff, which is most of
+            # what a cross-encoder is for.
+            shortlist = _ranked_hits(
+                index, CODE_COLLECTION, query, config.rerank_top_n, config
+            )
+            documents = [payload_text(hit.payload) for hit, _s in shortlist]
+            logits = rerank_scores(query, documents)
+            scored = sorted(
+                zip(shortlist, logits), key=lambda pair: pair[1], reverse=True
+            )
+            ranked = [(hit, score) for (hit, score), _logit in scored[:k]]
+            rerank_by_key = {
+                _key(CODE_COLLECTION, hit.payload): logit
+                for (hit, _s), logit in zip(shortlist, logits)
+            }
+
+        for hit, score in ranked:
+            result = _to_result(CODE_COLLECTION, hit, score=score)
+            logit = rerank_by_key.get(_key(CODE_COLLECTION, hit.payload))
+            results.append(
+                replace(result, rerank_score=logit) if logit is not None else result
+            )
 
         if config.expansion and ranked:
             # expand_via_calls reads payload["calls"] off the best hit and does

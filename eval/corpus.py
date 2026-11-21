@@ -73,12 +73,19 @@ def checkout_pinned(repo: str, commit: str) -> None:
     )
 
 
-def build_corpus(repo: str, commit: str, max_commits: int = MAX_COMMITS) -> RepoCorpus:
+def build_corpus(
+    repo: str,
+    commit: str,
+    max_commits: int = MAX_COMMITS,
+    exclude_non_library: bool = False,
+) -> RepoCorpus:
     """Chunk one pinned repo. Slow; callers should prefer `load_corpus`."""
     repo_path = REPOS_DIR / repo
     checkout_pinned(repo, commit)
 
-    code_chunks, files_seen = chunk_repo(repo_path)
+    code_chunks, files_seen = chunk_repo(
+        repo_path, exclude_non_library=exclude_non_library
+    )
     commits = get_commit_history(repo_path, max_commits=max_commits)
 
     return RepoCorpus(
@@ -92,19 +99,28 @@ def build_corpus(repo: str, commit: str, max_commits: int = MAX_COMMITS) -> Repo
     )
 
 
-def load_corpus(repo: str, commit: str, rebuild: bool = False) -> RepoCorpus:
+def load_corpus(
+    repo: str,
+    commit: str,
+    rebuild: bool = False,
+    exclude_non_library: bool = False,
+) -> RepoCorpus:
     """Return the cached chunks for a repo, building them on first use.
 
-    The cache key includes the commit, so re-pinning invalidates it instead of
-    silently serving chunks from the old tree.
+    The cache key includes the commit and the exclusion flag, so re-pinning or
+    switching index hygiene invalidates it instead of silently serving chunks
+    from the wrong tree. The two variants are cached side by side because the
+    eval needs both: the excluded corpus for the fix, the full one both for the
+    baseline and for the down-ranking config, which keeps these files indexed.
     """
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cache_file = CACHE_DIR / f"{repo}-{commit[:12]}.json"
+    suffix = "-libonly" if exclude_non_library else ""
+    cache_file = CACHE_DIR / f"{repo}-{commit[:12]}{suffix}.json"
 
     if cache_file.exists() and not rebuild:
         raw = json.loads(cache_file.read_text(encoding="utf-8"))
         return RepoCorpus(**raw)
 
-    corpus = build_corpus(repo, commit)
+    corpus = build_corpus(repo, commit, exclude_non_library=exclude_non_library)
     cache_file.write_text(json.dumps(asdict(corpus)), encoding="utf-8")
     return corpus
