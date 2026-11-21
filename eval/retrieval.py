@@ -46,7 +46,7 @@ from backend.vectorstore import (
     SearchHit,
     TfidfEmbedder,
 )
-from eval.corpus import RepoCorpus
+from eval.corpus import CACHE_DIR, RepoCorpus
 
 TFIDF = "tfidf"
 DENSE = "dense"
@@ -165,11 +165,29 @@ class RepoIndex:
     so there is nothing to gain from persisting them between runs.
     """
 
-    def __init__(self, corpus: RepoCorpus, vector_types: tuple[str, ...]) -> None:
+    def __init__(
+        self,
+        corpus: RepoCorpus,
+        vector_types: tuple[str, ...],
+        tag: str = "",
+        persist: bool = False,
+    ) -> None:
         self.corpus = corpus
         self.stores: dict[str, RepoVectorStore] = {}
         self.index_seconds: dict[str, float] = {}
-        self._root = Path(tempfile.mkdtemp(prefix=f"eval_{corpus.repo}_"))
+        self.reused: dict[str, bool] = {}
+        self._persist = persist
+
+        if persist:
+            # A dense index is safe to keep between runs: FastEmbedEmbedder.fit
+            # is a no-op, so nothing corpus-specific is lost by not re-fitting.
+            # That is not true of TF-IDF, which would lose its vocabulary and
+            # then be unable to embed a query at all - so persistence is
+            # opt-in and only used for the dense comparison runs.
+            self._root = CACHE_DIR / "stores" / f"{corpus.repo}-{corpus.commit[:12]}{tag}"
+            self._root.mkdir(parents=True, exist_ok=True)
+        else:
+            self._root = Path(tempfile.mkdtemp(prefix=f"eval_{corpus.repo}_"))
 
         for vectors in vector_types:
             store = RepoVectorStore(
@@ -177,15 +195,44 @@ class RepoIndex:
                 embedder_factory=lambda v=vectors: _make_embedder(v),
             )
             started = time.perf_counter()
-            store.index(CODE_COLLECTION, corpus.code_texts, corpus.code_payloads)
-            store.index(COMMIT_COLLECTION, corpus.commit_texts, corpus.commit_payloads)
+            reused = True
+            for collection, texts, payloads in (
+                (CODE_COLLECTION, corpus.code_texts, corpus.code_payloads),
+                (COMMIT_COLLECTION, corpus.commit_texts, corpus.commit_payloads),
+            ):
+                if persist and vectors != TFIDF and self._already_indexed(
+                    store, collection, len(texts)
+                ):
+                    # Register the embedder without re-upserting. search()
+                    # looks it up per collection and returns nothing if it is
+                    # missing; for a pretrained model there is nothing to fit.
+                    store._embedders[collection] = store._embedder_factory()
+                else:
+                    store.index(collection, texts, payloads)
+                    reused = False
             self.index_seconds[vectors] = time.perf_counter() - started
+            self.reused[vectors] = reused
             self.stores[vectors] = store
+
+    @staticmethod
+    def _already_indexed(store: RepoVectorStore, collection: str, expected: int) -> bool:
+        """Is this collection already on disk with the right number of points?
+
+        The count is the guard: a partially written collection from an
+        interrupted run must be rebuilt, not silently reused.
+        """
+        try:
+            if not store._client.collection_exists(collection):
+                return False
+            return store._client.count(collection).count == expected
+        except Exception:
+            return False
 
     def close(self) -> None:
         for store in self.stores.values():
             store.close()
-        shutil.rmtree(self._root, ignore_errors=True)
+        if not self._persist:
+            shutil.rmtree(self._root, ignore_errors=True)
 
 
 def _search(

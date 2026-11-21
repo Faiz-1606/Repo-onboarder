@@ -373,15 +373,24 @@ def main() -> int:
             print(f"indexing {repo:9} [{tag:12}] "
                   f"{corpus.code_chunk_count:5} code + {corpus.commit_chunk_count} commits ...",
                   flush=True)
-            index = RepoIndex(corpus, (DENSE,))
+            index = RepoIndex(
+                corpus, (DENSE,),
+                tag="-libonly" if excluded else "-full",
+                persist=True,
+            )
             indexes[(repo, excluded)] = index
+            reused = index.reused[DENSE]
             corpus_stats.setdefault(repo, {})[tag] = {
                 "code_chunks": corpus.code_chunk_count,
                 "commit_chunks": corpus.commit_chunk_count,
                 "files_seen": corpus.files_seen,
-                "index_seconds": round(index.index_seconds[DENSE], 1),
+                # A reused index reports the load time, not the build time, so
+                # only a fresh build is quoted as an indexing cost.
+                "index_seconds": None if reused else round(index.index_seconds[DENSE], 1),
+                "reused_from_cache": reused,
             }
-            print(f"    {index.index_seconds[DENSE]:7.1f}s", flush=True)
+            print(f"    {index.index_seconds[DENSE]:7.1f}s"
+                  f"{'  (reused from cache)' if reused else ''}", flush=True)
     print(flush=True)
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)

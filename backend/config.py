@@ -7,6 +7,16 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
+
+def _env_flag(name: str, default: bool) -> bool:
+    """Read a boolean from the environment, accepting the usual spellings."""
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() not in ("0", "false", "no", "off", "")
+
+
+
 FRONTEND_DIR = PROJECT_ROOT / "frontend" / "dist"
 
 STORAGE_ROOT = Path(tempfile.gettempdir()) / "repo_onboarder"
@@ -54,6 +64,21 @@ DEFAULT_TOP_K = 5
 
 MAX_CALL_EXPANSIONS = 3
 
+# One-hop call-graph expansion, now off by default.
+#
+# The first eval could not see its value, because expansion appends after the
+# ranked hits and so cannot move hit@k at k=10. The second eval measured it
+# directly instead: across 65 answerable questions on three splits it added 64
+# chunks and **not one of them contained the gold span**, so it never rescued a
+# question the ranking had missed. It also roughly doubled p50 latency, because
+# each expansion embeds another query string.
+#
+# Kept rather than deleted: the measurement says it does not help *find the
+# answer*, which is not the same as saying the extra context never helps the
+# model write one. That second claim would need an answer-quality eval, which
+# does not exist here. So it is a flag that defaults off, not a deletion.
+ENABLE_CALL_GRAPH_EXPANSION = _env_flag("ENABLE_CALL_GRAPH_EXPANSION", default=False)
+
 
 CLONE_TIMEOUT_SECONDS = 300
 GIT_COMMAND_TIMEOUT_SECONDS = 60
@@ -74,14 +99,6 @@ SKIP_DIRECTORIES = {
 }
 
 MAX_SOURCE_FILE_BYTES = 512_000
-
-
-def _env_flag(name: str, default: bool) -> bool:
-    """Read a boolean from the environment, accepting the usual spellings."""
-    raw = os.environ.get(name)
-    if raw is None:
-        return default
-    return raw.strip().lower() not in ("0", "false", "no", "off", "")
 
 
 # --- index hygiene --------------------------------------------------------
@@ -161,17 +178,32 @@ DOWNRANK_FETCH_MULTIPLIER = int(os.environ.get("DOWNRANK_FETCH_MULTIPLIER", "4")
 #
 # Three replacements were measured. See eval/REPORT.md for which won.
 #
-#   "none"       answer whatever comes back
-#   "margin"     abstain when the top result is not meaningfully better than
-#                the k-th - cheap, no extra model, uses scores already in hand
-#   "reranker"   abstain when a cross-encoder logit for the best chunk is low -
-#                most accurate, but ~820 ms and +190 MB
-#   "identifier" abstain when the question names a symbol absent from the index
-ABSTAIN_STRATEGY = os.environ.get("ABSTAIN_STRATEGY", "margin")
+# All three were measured on three splits. None is good. Precision/recall for
+# "abstain" as the positive class, on the fresh holdout:
+#
+#   "none"        answer whatever comes back
+#   "identifier"  P 1.00, R 0.12  - abstains when the question names a symbol
+#                 the index does not contain. Never once wrong across the three
+#                 splits, but it only fired 3 times in 84 questions. DEFAULT.
+#   "margin"      P 0.50, R 1.00  - catches every unanswerable question, and
+#                 refuses 8 of 20 answerable ones to do it. Needs no model.
+#   "reranker"    P 0.75, R 0.38  - the best signal of the three, at ~4 s per
+#                 query and +190 MB.
+#
+# "identifier" is the default on the argument that the two failure modes are
+# not symmetric. A retrieval layer that refuses a valid question is an
+# unrecoverable failure - the user is simply told no. A retrieval layer that
+# returns a plausible-but-wrong chunk is recoverable, because the model reads
+# that context and can say the repository does not appear to contain the thing.
+# So a rule that is almost never wrong but rarely fires beats one that fires
+# constantly and is wrong half the time, even though the second has the better
+# F1. Three firings is a very small sample and this default deserves revisiting
+# with a larger gold set.
+ABSTAIN_STRATEGY = os.environ.get("ABSTAIN_STRATEGY", "identifier")
 
-# Thresholds, all fitted on the eval's dev split only.
-ABSTAIN_MARGIN_THRESHOLD = float(os.environ.get("ABSTAIN_MARGIN_THRESHOLD", "0.035"))
-ABSTAIN_RERANK_THRESHOLD = float(os.environ.get("ABSTAIN_RERANK_THRESHOLD", "-7.0"))
+# Fitted on the eval's dev split only, then applied unchanged to both holdouts.
+ABSTAIN_MARGIN_THRESHOLD = float(os.environ.get("ABSTAIN_MARGIN_THRESHOLD", "0.0782"))
+ABSTAIN_RERANK_THRESHOLD = float(os.environ.get("ABSTAIN_RERANK_THRESHOLD", "-9.4309"))
 
 RERANK_MODEL = os.environ.get("RERANK_MODEL", "Xenova/ms-marco-MiniLM-L-6-v2")
 # How deep a shortlist the cross-encoder reads. Latency is linear in this.

@@ -1,0 +1,3350 @@
+{
+  "ranking_k": 10,
+  "rerank_top_n": 20,
+  "question_counts": {
+    "total": 84,
+    "by_split": {
+      "dev": 41,
+      "holdout": 15,
+      "holdout2": 28
+    },
+    "by_type": {
+      "identifier": 21,
+      "nl": 28,
+      "commit": 16,
+      "unanswerable": 19
+    },
+    "by_repo": {
+      "requests": 25,
+      "flask": 26,
+      "fastapi": 24,
+      "hono": 9
+    }
+  },
+  "corpus": {
+    "fastapi": {
+      "full": {
+        "code_chunks": 6023,
+        "commit_chunks": 500,
+        "files_seen": 1237,
+        "index_seconds": 2522.8,
+        "reused_from_cache": false
+      },
+      "library-only": {
+        "code_chunks": 677,
+        "commit_chunks": 500,
+        "files_seen": 76,
+        "index_seconds": 510.7,
+        "reused_from_cache": false
+      }
+    },
+    "flask": {
+      "full": {
+        "code_chunks": 920,
+        "commit_chunks": 500,
+        "files_seen": 83,
+        "index_seconds": 5389.7,
+        "reused_from_cache": false
+      },
+      "library-only": {
+        "code_chunks": 405,
+        "commit_chunks": 500,
+        "files_seen": 24,
+        "index_seconds": 364.1,
+        "reused_from_cache": false
+      }
+    },
+    "hono": {
+      "full": {
+        "code_chunks": 1359,
+        "commit_chunks": 500,
+        "files_seen": 425,
+        "index_seconds": 853.5,
+        "reused_from_cache": false
+      },
+      "library-only": {
+        "code_chunks": 1256,
+        "commit_chunks": 500,
+        "files_seen": 241,
+        "index_seconds": 818.0,
+        "reused_from_cache": false
+      }
+    },
+    "requests": {
+      "full": {
+        "code_chunks": 726,
+        "commit_chunks": 500,
+        "files_seen": 37,
+        "index_seconds": 491.9,
+        "reused_from_cache": false
+      },
+      "library-only": {
+        "code_chunks": 320,
+        "commit_chunks": 500,
+        "files_seen": 20,
+        "index_seconds": 322.7,
+        "reused_from_cache": false
+      }
+    }
+  },
+  "configs": {
+    "baseline": {
+      "config": "baseline",
+      "k": 10,
+      "dev": {
+        "overall": {
+          "n": 33,
+          "hit_at_1": 0.4848,
+          "hit_at_5": 0.6667,
+          "hit_at_10": 0.7273,
+          "mrr": 0.5553
+        },
+        "by_type": {
+          "commit": {
+            "n": 7,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 12,
+            "hit_at_1": 0.75,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.8611
+          },
+          "nl": {
+            "n": 14,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.2143,
+            "hit_at_10": 0.3571,
+            "mrr": 0.0708
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.6364,
+            "hit_at_10": 0.6364,
+            "mrr": 0.5758
+          },
+          "flask": {
+            "n": 11,
+            "hit_at_1": 0.4545,
+            "hit_at_5": 0.5455,
+            "hit_at_10": 0.6364,
+            "mrr": 0.5152
+          },
+          "requests": {
+            "n": 11,
+            "hit_at_1": 0.4545,
+            "hit_at_5": 0.8182,
+            "hit_at_10": 0.9091,
+            "mrr": 0.575
+          }
+        },
+        "router": {
+          "n": 41,
+          "accuracy": 0.3902,
+          "confusion": {
+            "code->both": 25,
+            "code->code": 7,
+            "commits->commits": 9
+          }
+        },
+        "latency": {
+          "n": 41,
+          "p50_ms": 247.2,
+          "p95_ms": 505.38,
+          "mean_ms": 238.58
+        },
+        "expansion": {
+          "questions_with_expansion": 17,
+          "total_expanded_chunks": 27,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 33
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 12,
+          "hit_at_1": 0.3333,
+          "hit_at_5": 0.4167,
+          "hit_at_10": 0.4167,
+          "mrr": 0.3542
+        },
+        "by_type": {
+          "commit": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 0.6667,
+            "hit_at_10": 0.6667,
+            "mrr": 0.6667
+          },
+          "identifier": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.75
+          },
+          "nl": {
+            "n": 6,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.0,
+            "hit_at_10": 0.0,
+            "mrr": 0.0
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.0625
+          },
+          "flask": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.5
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.5
+          }
+        },
+        "router": {
+          "n": 15,
+          "accuracy": 0.2667,
+          "confusion": {
+            "code->both": 11,
+            "code->code": 1,
+            "commits->commits": 3
+          }
+        },
+        "latency": {
+          "n": 15,
+          "p50_ms": 322.39,
+          "p95_ms": 523.91,
+          "mean_ms": 294.29
+        },
+        "expansion": {
+          "questions_with_expansion": 10,
+          "total_expanded_chunks": 17,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 12
+        }
+      },
+      "holdout2": {
+        "overall": {
+          "n": 20,
+          "hit_at_1": 0.55,
+          "hit_at_5": 0.65,
+          "hit_at_10": 0.7,
+          "mrr": 0.5829
+        },
+        "by_type": {
+          "commit": {
+            "n": 6,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 6,
+            "hit_at_1": 0.8333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.8889
+          },
+          "nl": {
+            "n": 8,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.125,
+            "hit_at_10": 0.25,
+            "mrr": 0.0406
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.75,
+            "hit_at_5": 0.75,
+            "hit_at_10": 0.75,
+            "mrr": 0.75
+          },
+          "flask": {
+            "n": 5,
+            "hit_at_1": 0.4,
+            "hit_at_5": 0.6,
+            "hit_at_10": 0.6,
+            "mrr": 0.4667
+          },
+          "hono": {
+            "n": 7,
+            "hit_at_1": 0.5714,
+            "hit_at_5": 0.5714,
+            "hit_at_10": 0.5714,
+            "mrr": 0.5714
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.75,
+            "hit_at_10": 1.0,
+            "mrr": 0.5813
+          }
+        },
+        "router": {
+          "n": 28,
+          "accuracy": 0.3929,
+          "confusion": {
+            "code->both": 17,
+            "code->code": 5,
+            "commits->commits": 6
+          }
+        },
+        "latency": {
+          "n": 28,
+          "p50_ms": 206.06,
+          "p95_ms": 433.46,
+          "mean_ms": 221.23
+        },
+        "expansion": {
+          "questions_with_expansion": 14,
+          "total_expanded_chunks": 20,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 20
+        }
+      },
+      "abstention": {
+        "distributions": {
+          "top1_score": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": 0.6308,
+                "median": 0.8105,
+                "max": 0.8873
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6822,
+                "median": 0.7132,
+                "max": 0.9101
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": 0.7186,
+                "median": 0.8213,
+                "max": 0.8781
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": 0.6945,
+                "median": 0.7387,
+                "max": 0.8207
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": 0.6352,
+                "median": 0.8045,
+                "max": 0.9018
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6903,
+                "median": 0.7776,
+                "max": 0.8718
+              }
+            }
+          },
+          "margin": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": -0.1977,
+                "median": 0.0703,
+                "max": 0.2287
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.1464,
+                "median": 0.0421,
+                "max": 0.0661
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": -0.1475,
+                "median": 0.0228,
+                "max": 0.1806
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": -0.024,
+                "median": 0.0208,
+                "max": 0.0384
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": -0.1182,
+                "median": 0.0893,
+                "max": 0.2184
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.1463,
+                "median": -0.0084,
+                "max": 0.0596
+              }
+            }
+          },
+          "best_rerank_logit": {
+            "dev": {
+              "answerable": null,
+              "unanswerable": null
+            },
+            "holdout": {
+              "answerable": null,
+              "unanswerable": null
+            },
+            "holdout2": {
+              "answerable": null,
+              "unanswerable": null
+            }
+          }
+        },
+        "rules": {
+          "floor-cosine": {
+            "fitted_on_dev": {
+              "precision": 0.5,
+              "recall": 0.875,
+              "f1": 0.6364,
+              "n_abstained": 14,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.7496
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.5,
+                "recall": 0.875,
+                "f1": 0.6364,
+                "n_abstained": 14,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.6667,
+                "recall": 0.6667,
+                "f1": 0.6667,
+                "n_abstained": 3,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.4444,
+                "recall": 0.5,
+                "f1": 0.4706,
+                "n_abstained": 9,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "margin": {
+            "fitted_on_dev": {
+              "precision": 0.3333,
+              "recall": 1.0,
+              "f1": 0.5,
+              "n_abstained": 24,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.0682
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.3333,
+                "recall": 1.0,
+                "f1": 0.5,
+                "n_abstained": 24,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.2727,
+                "recall": 1.0,
+                "f1": 0.4286,
+                "n_abstained": 11,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.5,
+                "recall": 1.0,
+                "f1": 0.6667,
+                "n_abstained": 16,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "identifier": {
+            "fitted_on_dev": null,
+            "applied": {
+              "dev": {
+                "precision": 1.0,
+                "recall": 0.25,
+                "f1": 0.4,
+                "n_abstained": 2,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 1.0,
+                "recall": 0.125,
+                "f1": 0.2222,
+                "n_abstained": 1,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "floor-0.6-shipped": {
+            "fitted_on_dev": {
+              "threshold": 0.6,
+              "note": "shipped value, not fitted"
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          }
+        }
+      }
+    },
+    "exclude": {
+      "config": "exclude",
+      "k": 10,
+      "dev": {
+        "overall": {
+          "n": 33,
+          "hit_at_1": 0.5758,
+          "hit_at_5": 0.7576,
+          "hit_at_10": 0.8182,
+          "mrr": 0.6574
+        },
+        "by_type": {
+          "commit": {
+            "n": 7,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 12,
+            "hit_at_1": 0.8333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.9167
+          },
+          "nl": {
+            "n": 14,
+            "hit_at_1": 0.1429,
+            "hit_at_5": 0.4286,
+            "hit_at_10": 0.5714,
+            "mrr": 0.2639
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.6364,
+            "hit_at_10": 0.7273,
+            "mrr": 0.601
+          },
+          "flask": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.7273,
+            "hit_at_10": 0.8182,
+            "mrr": 0.6288
+          },
+          "requests": {
+            "n": 11,
+            "hit_at_1": 0.6364,
+            "hit_at_5": 0.9091,
+            "hit_at_10": 0.9091,
+            "mrr": 0.7424
+          }
+        },
+        "router": {
+          "n": 41,
+          "accuracy": 0.3902,
+          "confusion": {
+            "code->both": 25,
+            "code->code": 7,
+            "commits->commits": 9
+          }
+        },
+        "latency": {
+          "n": 41,
+          "p50_ms": 229.73,
+          "p95_ms": 336.29,
+          "mean_ms": 203.89
+        },
+        "expansion": {
+          "questions_with_expansion": 13,
+          "total_expanded_chunks": 17,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 33
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 12,
+          "hit_at_1": 0.4167,
+          "hit_at_5": 0.5,
+          "hit_at_10": 0.6667,
+          "mrr": 0.4556
+        },
+        "by_type": {
+          "commit": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 0.6667,
+            "hit_at_10": 0.6667,
+            "mrr": 0.6667
+          },
+          "identifier": {
+            "n": 3,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "nl": {
+            "n": 6,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.1667,
+            "hit_at_10": 0.5,
+            "mrr": 0.0778
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.25,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.25
+          },
+          "flask": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.75,
+            "mrr": 0.525
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.75,
+            "hit_at_10": 1.0,
+            "mrr": 0.5917
+          }
+        },
+        "router": {
+          "n": 15,
+          "accuracy": 0.2667,
+          "confusion": {
+            "code->both": 11,
+            "code->code": 1,
+            "commits->commits": 3
+          }
+        },
+        "latency": {
+          "n": 15,
+          "p50_ms": 294.42,
+          "p95_ms": 373.29,
+          "mean_ms": 240.54
+        },
+        "expansion": {
+          "questions_with_expansion": 6,
+          "total_expanded_chunks": 7,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 12
+        }
+      },
+      "holdout2": {
+        "overall": {
+          "n": 20,
+          "hit_at_1": 0.55,
+          "hit_at_5": 0.7,
+          "hit_at_10": 0.75,
+          "mrr": 0.6042
+        },
+        "by_type": {
+          "commit": {
+            "n": 6,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 6,
+            "hit_at_1": 0.8333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.8889
+          },
+          "nl": {
+            "n": 8,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.375,
+            "mrr": 0.0938
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.75,
+            "hit_at_5": 0.75,
+            "hit_at_10": 0.75,
+            "mrr": 0.75
+          },
+          "flask": {
+            "n": 5,
+            "hit_at_1": 0.4,
+            "hit_at_5": 0.6,
+            "hit_at_10": 0.8,
+            "mrr": 0.5
+          },
+          "hono": {
+            "n": 7,
+            "hit_at_1": 0.5714,
+            "hit_at_5": 0.5714,
+            "hit_at_10": 0.5714,
+            "mrr": 0.5714
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.6458
+          }
+        },
+        "router": {
+          "n": 28,
+          "accuracy": 0.3929,
+          "confusion": {
+            "code->both": 17,
+            "code->code": 5,
+            "commits->commits": 6
+          }
+        },
+        "latency": {
+          "n": 28,
+          "p50_ms": 151.07,
+          "p95_ms": 303.56,
+          "mean_ms": 169.88
+        },
+        "expansion": {
+          "questions_with_expansion": 9,
+          "total_expanded_chunks": 12,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 20
+        }
+      },
+      "abstention": {
+        "distributions": {
+          "top1_score": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": 0.6308,
+                "median": 0.8105,
+                "max": 0.8873
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6439,
+                "median": 0.7325,
+                "max": 0.9101
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": 0.6828,
+                "median": 0.7886,
+                "max": 0.8752
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": 0.6796,
+                "median": 0.6945,
+                "max": 0.8264
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": 0.6269,
+                "median": 0.8021,
+                "max": 0.9018
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6117,
+                "median": 0.7107,
+                "max": 0.8718
+              }
+            }
+          },
+          "margin": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": -0.1778,
+                "median": 0.0903,
+                "max": 0.2473
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.1464,
+                "median": 0.0386,
+                "max": 0.0661
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": -0.1517,
+                "median": 0.0704,
+                "max": 0.1806
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": -0.024,
+                "median": 0.0384,
+                "max": 0.0433
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": -0.0685,
+                "median": 0.0911,
+                "max": 0.2184
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.1302,
+                "median": 0.0231,
+                "max": 0.0596
+              }
+            }
+          },
+          "best_rerank_logit": {
+            "dev": {
+              "answerable": null,
+              "unanswerable": null
+            },
+            "holdout": {
+              "answerable": null,
+              "unanswerable": null
+            },
+            "holdout2": {
+              "answerable": null,
+              "unanswerable": null
+            }
+          }
+        },
+        "rules": {
+          "floor-cosine": {
+            "fitted_on_dev": {
+              "precision": 0.3889,
+              "recall": 0.875,
+              "f1": 0.5385,
+              "n_abstained": 18,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.7688
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.3889,
+                "recall": 0.875,
+                "f1": 0.5385,
+                "n_abstained": 18,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.25,
+                "recall": 0.6667,
+                "f1": 0.3636,
+                "n_abstained": 8,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.4286,
+                "recall": 0.75,
+                "f1": 0.5455,
+                "n_abstained": 14,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "margin": {
+            "fitted_on_dev": {
+              "precision": 0.3333,
+              "recall": 1.0,
+              "f1": 0.5,
+              "n_abstained": 24,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.0782
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.3333,
+                "recall": 1.0,
+                "f1": 0.5,
+                "n_abstained": 24,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.3333,
+                "recall": 1.0,
+                "f1": 0.5,
+                "n_abstained": 9,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.5,
+                "recall": 1.0,
+                "f1": 0.6667,
+                "n_abstained": 16,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "identifier": {
+            "fitted_on_dev": null,
+            "applied": {
+              "dev": {
+                "precision": 1.0,
+                "recall": 0.25,
+                "f1": 0.4,
+                "n_abstained": 2,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 1.0,
+                "recall": 0.125,
+                "f1": 0.2222,
+                "n_abstained": 1,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "floor-0.6-shipped": {
+            "fitted_on_dev": {
+              "threshold": 0.6,
+              "note": "shipped value, not fitted"
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          }
+        }
+      }
+    },
+    "downrank-0.9": {
+      "config": "downrank-0.9",
+      "k": 10,
+      "dev": {
+        "overall": {
+          "n": 33,
+          "hit_at_1": 0.5758,
+          "hit_at_5": 0.7576,
+          "hit_at_10": 0.7879,
+          "mrr": 0.654
+        },
+        "by_type": {
+          "commit": {
+            "n": 7,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 12,
+            "hit_at_1": 0.8333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.9167
+          },
+          "nl": {
+            "n": 14,
+            "hit_at_1": 0.1429,
+            "hit_at_5": 0.4286,
+            "hit_at_10": 0.5,
+            "mrr": 0.256
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.6364,
+            "hit_at_10": 0.6364,
+            "mrr": 0.5909
+          },
+          "flask": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.7273,
+            "hit_at_10": 0.8182,
+            "mrr": 0.6288
+          },
+          "requests": {
+            "n": 11,
+            "hit_at_1": 0.6364,
+            "hit_at_5": 0.9091,
+            "hit_at_10": 0.9091,
+            "mrr": 0.7424
+          }
+        },
+        "router": {
+          "n": 41,
+          "accuracy": 0.3902,
+          "confusion": {
+            "code->both": 25,
+            "code->code": 7,
+            "commits->commits": 9
+          }
+        },
+        "latency": {
+          "n": 41,
+          "p50_ms": 232.81,
+          "p95_ms": 449.56,
+          "mean_ms": 215.59
+        },
+        "expansion": {
+          "questions_with_expansion": 15,
+          "total_expanded_chunks": 20,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 33
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 12,
+          "hit_at_1": 0.4167,
+          "hit_at_5": 0.5,
+          "hit_at_10": 0.6667,
+          "mrr": 0.4556
+        },
+        "by_type": {
+          "commit": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 0.6667,
+            "hit_at_10": 0.6667,
+            "mrr": 0.6667
+          },
+          "identifier": {
+            "n": 3,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "nl": {
+            "n": 6,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.1667,
+            "hit_at_10": 0.5,
+            "mrr": 0.0778
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.25,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.25
+          },
+          "flask": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.75,
+            "mrr": 0.525
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.75,
+            "hit_at_10": 1.0,
+            "mrr": 0.5917
+          }
+        },
+        "router": {
+          "n": 15,
+          "accuracy": 0.2667,
+          "confusion": {
+            "code->both": 11,
+            "code->code": 1,
+            "commits->commits": 3
+          }
+        },
+        "latency": {
+          "n": 15,
+          "p50_ms": 284.42,
+          "p95_ms": 502.97,
+          "mean_ms": 263.79
+        },
+        "expansion": {
+          "questions_with_expansion": 8,
+          "total_expanded_chunks": 10,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 12
+        }
+      },
+      "holdout2": {
+        "overall": {
+          "n": 20,
+          "hit_at_1": 0.55,
+          "hit_at_5": 0.7,
+          "hit_at_10": 0.7,
+          "mrr": 0.5958
+        },
+        "by_type": {
+          "commit": {
+            "n": 6,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 6,
+            "hit_at_1": 0.8333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.8889
+          },
+          "nl": {
+            "n": 8,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.0729
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.75,
+            "hit_at_5": 0.75,
+            "hit_at_10": 0.75,
+            "mrr": 0.75
+          },
+          "flask": {
+            "n": 5,
+            "hit_at_1": 0.4,
+            "hit_at_5": 0.6,
+            "hit_at_10": 0.6,
+            "mrr": 0.4667
+          },
+          "hono": {
+            "n": 7,
+            "hit_at_1": 0.5714,
+            "hit_at_5": 0.5714,
+            "hit_at_10": 0.5714,
+            "mrr": 0.5714
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.6458
+          }
+        },
+        "router": {
+          "n": 28,
+          "accuracy": 0.3929,
+          "confusion": {
+            "code->both": 17,
+            "code->code": 5,
+            "commits->commits": 6
+          }
+        },
+        "latency": {
+          "n": 28,
+          "p50_ms": 223.05,
+          "p95_ms": 325.77,
+          "mean_ms": 197.08
+        },
+        "expansion": {
+          "questions_with_expansion": 11,
+          "total_expanded_chunks": 15,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 20
+        }
+      },
+      "abstention": {
+        "distributions": {
+          "top1_score": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": 0.6308,
+                "median": 0.8105,
+                "max": 0.8873
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6822,
+                "median": 0.744,
+                "max": 0.9101
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": 0.6828,
+                "median": 0.7886,
+                "max": 0.8752
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": 0.6945,
+                "median": 0.7178,
+                "max": 0.8264
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": 0.6269,
+                "median": 0.8021,
+                "max": 0.9018
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6117,
+                "median": 0.738,
+                "max": 0.8718
+              }
+            }
+          },
+          "margin": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": -0.1778,
+                "median": 0.0939,
+                "max": 0.2287
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.1693,
+                "median": 0.0386,
+                "max": 0.0661
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": -0.1517,
+                "median": 0.0828,
+                "max": 0.1806
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": -0.024,
+                "median": 0.0384,
+                "max": 0.0433
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": -0.0685,
+                "median": 0.1024,
+                "max": 0.2184
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.1302,
+                "median": 0.0433,
+                "max": 0.0596
+              }
+            }
+          },
+          "best_rerank_logit": {
+            "dev": {
+              "answerable": null,
+              "unanswerable": null
+            },
+            "holdout": {
+              "answerable": null,
+              "unanswerable": null
+            },
+            "holdout2": {
+              "answerable": null,
+              "unanswerable": null
+            }
+          }
+        },
+        "rules": {
+          "floor-cosine": {
+            "fitted_on_dev": {
+              "precision": 0.3529,
+              "recall": 0.75,
+              "f1": 0.48,
+              "n_abstained": 17,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.7688
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.3529,
+                "recall": 0.75,
+                "f1": 0.48,
+                "n_abstained": 17,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.25,
+                "recall": 0.6667,
+                "f1": 0.3636,
+                "n_abstained": 8,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.4286,
+                "recall": 0.75,
+                "f1": 0.5455,
+                "n_abstained": 14,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "margin": {
+            "fitted_on_dev": {
+              "precision": 0.3478,
+              "recall": 1.0,
+              "f1": 0.5161,
+              "n_abstained": 23,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.0776
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.3478,
+                "recall": 1.0,
+                "f1": 0.5161,
+                "n_abstained": 23,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.375,
+                "recall": 1.0,
+                "f1": 0.5455,
+                "n_abstained": 8,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.5,
+                "recall": 1.0,
+                "f1": 0.6667,
+                "n_abstained": 16,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "identifier": {
+            "fitted_on_dev": null,
+            "applied": {
+              "dev": {
+                "precision": 1.0,
+                "recall": 0.25,
+                "f1": 0.4,
+                "n_abstained": 2,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 1.0,
+                "recall": 0.125,
+                "f1": 0.2222,
+                "n_abstained": 1,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "floor-0.6-shipped": {
+            "fitted_on_dev": {
+              "threshold": 0.6,
+              "note": "shipped value, not fitted"
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          }
+        }
+      }
+    },
+    "downrank-0.8": {
+      "config": "downrank-0.8",
+      "k": 10,
+      "dev": {
+        "overall": {
+          "n": 33,
+          "hit_at_1": 0.5758,
+          "hit_at_5": 0.7576,
+          "hit_at_10": 0.7879,
+          "mrr": 0.654
+        },
+        "by_type": {
+          "commit": {
+            "n": 7,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 12,
+            "hit_at_1": 0.8333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.9167
+          },
+          "nl": {
+            "n": 14,
+            "hit_at_1": 0.1429,
+            "hit_at_5": 0.4286,
+            "hit_at_10": 0.5,
+            "mrr": 0.256
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.6364,
+            "hit_at_10": 0.6364,
+            "mrr": 0.5909
+          },
+          "flask": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.7273,
+            "hit_at_10": 0.8182,
+            "mrr": 0.6288
+          },
+          "requests": {
+            "n": 11,
+            "hit_at_1": 0.6364,
+            "hit_at_5": 0.9091,
+            "hit_at_10": 0.9091,
+            "mrr": 0.7424
+          }
+        },
+        "router": {
+          "n": 41,
+          "accuracy": 0.3902,
+          "confusion": {
+            "code->both": 25,
+            "code->code": 7,
+            "commits->commits": 9
+          }
+        },
+        "latency": {
+          "n": 41,
+          "p50_ms": 227.99,
+          "p95_ms": 422.91,
+          "mean_ms": 209.79
+        },
+        "expansion": {
+          "questions_with_expansion": 14,
+          "total_expanded_chunks": 19,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 33
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 12,
+          "hit_at_1": 0.4167,
+          "hit_at_5": 0.5,
+          "hit_at_10": 0.6667,
+          "mrr": 0.4556
+        },
+        "by_type": {
+          "commit": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 0.6667,
+            "hit_at_10": 0.6667,
+            "mrr": 0.6667
+          },
+          "identifier": {
+            "n": 3,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "nl": {
+            "n": 6,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.1667,
+            "hit_at_10": 0.5,
+            "mrr": 0.0778
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.25,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.25
+          },
+          "flask": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.75,
+            "mrr": 0.525
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.75,
+            "hit_at_10": 1.0,
+            "mrr": 0.5917
+          }
+        },
+        "router": {
+          "n": 15,
+          "accuracy": 0.2667,
+          "confusion": {
+            "code->both": 11,
+            "code->code": 1,
+            "commits->commits": 3
+          }
+        },
+        "latency": {
+          "n": 15,
+          "p50_ms": 285.65,
+          "p95_ms": 448.89,
+          "mean_ms": 262.65
+        },
+        "expansion": {
+          "questions_with_expansion": 8,
+          "total_expanded_chunks": 10,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 12
+        }
+      },
+      "holdout2": {
+        "overall": {
+          "n": 20,
+          "hit_at_1": 0.55,
+          "hit_at_5": 0.7,
+          "hit_at_10": 0.7,
+          "mrr": 0.5958
+        },
+        "by_type": {
+          "commit": {
+            "n": 6,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 6,
+            "hit_at_1": 0.8333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.8889
+          },
+          "nl": {
+            "n": 8,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.0729
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.75,
+            "hit_at_5": 0.75,
+            "hit_at_10": 0.75,
+            "mrr": 0.75
+          },
+          "flask": {
+            "n": 5,
+            "hit_at_1": 0.4,
+            "hit_at_5": 0.6,
+            "hit_at_10": 0.6,
+            "mrr": 0.4667
+          },
+          "hono": {
+            "n": 7,
+            "hit_at_1": 0.5714,
+            "hit_at_5": 0.5714,
+            "hit_at_10": 0.5714,
+            "mrr": 0.5714
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.6458
+          }
+        },
+        "router": {
+          "n": 28,
+          "accuracy": 0.3929,
+          "confusion": {
+            "code->both": 17,
+            "code->code": 5,
+            "commits->commits": 6
+          }
+        },
+        "latency": {
+          "n": 28,
+          "p50_ms": 224.47,
+          "p95_ms": 329.64,
+          "mean_ms": 194.37
+        },
+        "expansion": {
+          "questions_with_expansion": 11,
+          "total_expanded_chunks": 15,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 20
+        }
+      },
+      "abstention": {
+        "distributions": {
+          "top1_score": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": 0.6308,
+                "median": 0.8105,
+                "max": 0.8873
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6439,
+                "median": 0.7325,
+                "max": 0.9101
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": 0.6828,
+                "median": 0.7886,
+                "max": 0.8752
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": 0.6945,
+                "median": 0.7178,
+                "max": 0.8264
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": 0.6269,
+                "median": 0.8021,
+                "max": 0.9018
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6117,
+                "median": 0.738,
+                "max": 0.8718
+              }
+            }
+          },
+          "margin": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": -0.1778,
+                "median": 0.0994,
+                "max": 0.2435
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.1464,
+                "median": 0.0386,
+                "max": 0.0661
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": -0.1517,
+                "median": 0.089,
+                "max": 0.1806
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": -0.024,
+                "median": 0.0384,
+                "max": 0.0433
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": -0.0685,
+                "median": 0.1029,
+                "max": 0.2184
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.1302,
+                "median": 0.051,
+                "max": 0.1098
+              }
+            }
+          },
+          "best_rerank_logit": {
+            "dev": {
+              "answerable": null,
+              "unanswerable": null
+            },
+            "holdout": {
+              "answerable": null,
+              "unanswerable": null
+            },
+            "holdout2": {
+              "answerable": null,
+              "unanswerable": null
+            }
+          }
+        },
+        "rules": {
+          "floor-cosine": {
+            "fitted_on_dev": {
+              "precision": 0.3889,
+              "recall": 0.875,
+              "f1": 0.5385,
+              "n_abstained": 18,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.7688
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.3889,
+                "recall": 0.875,
+                "f1": 0.5385,
+                "n_abstained": 18,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.25,
+                "recall": 0.6667,
+                "f1": 0.3636,
+                "n_abstained": 8,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.4286,
+                "recall": 0.75,
+                "f1": 0.5455,
+                "n_abstained": 14,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "margin": {
+            "fitted_on_dev": {
+              "precision": 0.381,
+              "recall": 1.0,
+              "f1": 0.5517,
+              "n_abstained": 21,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.0782
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.381,
+                "recall": 1.0,
+                "f1": 0.5517,
+                "n_abstained": 21,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.375,
+                "recall": 1.0,
+                "f1": 0.5455,
+                "n_abstained": 8,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.4286,
+                "recall": 0.75,
+                "f1": 0.5455,
+                "n_abstained": 14,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "identifier": {
+            "fitted_on_dev": null,
+            "applied": {
+              "dev": {
+                "precision": 1.0,
+                "recall": 0.25,
+                "f1": 0.4,
+                "n_abstained": 2,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 1.0,
+                "recall": 0.125,
+                "f1": 0.2222,
+                "n_abstained": 1,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "floor-0.6-shipped": {
+            "fitted_on_dev": {
+              "threshold": 0.6,
+              "note": "shipped value, not fitted"
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          }
+        }
+      }
+    },
+    "downrank-0.6": {
+      "config": "downrank-0.6",
+      "k": 10,
+      "dev": {
+        "overall": {
+          "n": 33,
+          "hit_at_1": 0.5758,
+          "hit_at_5": 0.7576,
+          "hit_at_10": 0.7879,
+          "mrr": 0.654
+        },
+        "by_type": {
+          "commit": {
+            "n": 7,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 12,
+            "hit_at_1": 0.8333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.9167
+          },
+          "nl": {
+            "n": 14,
+            "hit_at_1": 0.1429,
+            "hit_at_5": 0.4286,
+            "hit_at_10": 0.5,
+            "mrr": 0.256
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.6364,
+            "hit_at_10": 0.6364,
+            "mrr": 0.5909
+          },
+          "flask": {
+            "n": 11,
+            "hit_at_1": 0.5455,
+            "hit_at_5": 0.7273,
+            "hit_at_10": 0.8182,
+            "mrr": 0.6288
+          },
+          "requests": {
+            "n": 11,
+            "hit_at_1": 0.6364,
+            "hit_at_5": 0.9091,
+            "hit_at_10": 0.9091,
+            "mrr": 0.7424
+          }
+        },
+        "router": {
+          "n": 41,
+          "accuracy": 0.3902,
+          "confusion": {
+            "code->both": 25,
+            "code->code": 7,
+            "commits->commits": 9
+          }
+        },
+        "latency": {
+          "n": 41,
+          "p50_ms": 248.47,
+          "p95_ms": 464.35,
+          "mean_ms": 233.32
+        },
+        "expansion": {
+          "questions_with_expansion": 14,
+          "total_expanded_chunks": 19,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 33
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 12,
+          "hit_at_1": 0.4167,
+          "hit_at_5": 0.5,
+          "hit_at_10": 0.6667,
+          "mrr": 0.4556
+        },
+        "by_type": {
+          "commit": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 0.6667,
+            "hit_at_10": 0.6667,
+            "mrr": 0.6667
+          },
+          "identifier": {
+            "n": 3,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "nl": {
+            "n": 6,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.1667,
+            "hit_at_10": 0.5,
+            "mrr": 0.0778
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.25,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.25
+          },
+          "flask": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.75,
+            "mrr": 0.525
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.75,
+            "hit_at_10": 1.0,
+            "mrr": 0.5917
+          }
+        },
+        "router": {
+          "n": 15,
+          "accuracy": 0.2667,
+          "confusion": {
+            "code->both": 11,
+            "code->code": 1,
+            "commits->commits": 3
+          }
+        },
+        "latency": {
+          "n": 15,
+          "p50_ms": 310.44,
+          "p95_ms": 546.36,
+          "mean_ms": 292.9
+        },
+        "expansion": {
+          "questions_with_expansion": 8,
+          "total_expanded_chunks": 10,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 12
+        }
+      },
+      "holdout2": {
+        "overall": {
+          "n": 20,
+          "hit_at_1": 0.55,
+          "hit_at_5": 0.7,
+          "hit_at_10": 0.7,
+          "mrr": 0.5958
+        },
+        "by_type": {
+          "commit": {
+            "n": 6,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 6,
+            "hit_at_1": 0.8333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.8889
+          },
+          "nl": {
+            "n": 8,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.0729
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.75,
+            "hit_at_5": 0.75,
+            "hit_at_10": 0.75,
+            "mrr": 0.75
+          },
+          "flask": {
+            "n": 5,
+            "hit_at_1": 0.4,
+            "hit_at_5": 0.6,
+            "hit_at_10": 0.6,
+            "mrr": 0.4667
+          },
+          "hono": {
+            "n": 7,
+            "hit_at_1": 0.5714,
+            "hit_at_5": 0.5714,
+            "hit_at_10": 0.5714,
+            "mrr": 0.5714
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.6458
+          }
+        },
+        "router": {
+          "n": 28,
+          "accuracy": 0.3929,
+          "confusion": {
+            "code->both": 17,
+            "code->code": 5,
+            "commits->commits": 6
+          }
+        },
+        "latency": {
+          "n": 28,
+          "p50_ms": 247.17,
+          "p95_ms": 502.89,
+          "mean_ms": 234.37
+        },
+        "expansion": {
+          "questions_with_expansion": 11,
+          "total_expanded_chunks": 15,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 20
+        }
+      },
+      "abstention": {
+        "distributions": {
+          "top1_score": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": 0.6308,
+                "median": 0.8105,
+                "max": 0.8873
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6439,
+                "median": 0.7325,
+                "max": 0.9101
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": 0.6828,
+                "median": 0.7886,
+                "max": 0.8752
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": 0.6945,
+                "median": 0.7178,
+                "max": 0.8264
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": 0.6269,
+                "median": 0.8021,
+                "max": 0.9018
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6117,
+                "median": 0.738,
+                "max": 0.8718
+              }
+            }
+          },
+          "margin": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": -0.1778,
+                "median": 0.1154,
+                "max": 0.4022
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.1464,
+                "median": 0.0386,
+                "max": 0.0661
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": -0.1517,
+                "median": 0.089,
+                "max": 0.3085
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": -0.024,
+                "median": 0.0384,
+                "max": 0.0433
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": -0.0685,
+                "median": 0.1029,
+                "max": 0.3303
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.1302,
+                "median": 0.051,
+                "max": 0.2377
+              }
+            }
+          },
+          "best_rerank_logit": {
+            "dev": {
+              "answerable": null,
+              "unanswerable": null
+            },
+            "holdout": {
+              "answerable": null,
+              "unanswerable": null
+            },
+            "holdout2": {
+              "answerable": null,
+              "unanswerable": null
+            }
+          }
+        },
+        "rules": {
+          "floor-cosine": {
+            "fitted_on_dev": {
+              "precision": 0.3889,
+              "recall": 0.875,
+              "f1": 0.5385,
+              "n_abstained": 18,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.7688
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.3889,
+                "recall": 0.875,
+                "f1": 0.5385,
+                "n_abstained": 18,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.25,
+                "recall": 0.6667,
+                "f1": 0.3636,
+                "n_abstained": 8,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.4286,
+                "recall": 0.75,
+                "f1": 0.5455,
+                "n_abstained": 14,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "margin": {
+            "fitted_on_dev": {
+              "precision": 0.381,
+              "recall": 1.0,
+              "f1": 0.5517,
+              "n_abstained": 21,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.0782
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.381,
+                "recall": 1.0,
+                "f1": 0.5517,
+                "n_abstained": 21,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.375,
+                "recall": 1.0,
+                "f1": 0.5455,
+                "n_abstained": 8,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.4286,
+                "recall": 0.75,
+                "f1": 0.5455,
+                "n_abstained": 14,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "identifier": {
+            "fitted_on_dev": null,
+            "applied": {
+              "dev": {
+                "precision": 1.0,
+                "recall": 0.25,
+                "f1": 0.4,
+                "n_abstained": 2,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 1.0,
+                "recall": 0.125,
+                "f1": 0.2222,
+                "n_abstained": 1,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "floor-0.6-shipped": {
+            "fitted_on_dev": {
+              "threshold": 0.6,
+              "note": "shipped value, not fitted"
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          }
+        }
+      }
+    },
+    "exclude+rerank": {
+      "config": "exclude+rerank",
+      "k": 10,
+      "dev": {
+        "overall": {
+          "n": 33,
+          "hit_at_1": 0.5758,
+          "hit_at_5": 0.697,
+          "hit_at_10": 0.7879,
+          "mrr": 0.6407
+        },
+        "by_type": {
+          "commit": {
+            "n": 7,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 12,
+            "hit_at_1": 0.9167,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.9583
+          },
+          "nl": {
+            "n": 14,
+            "hit_at_1": 0.0714,
+            "hit_at_5": 0.2857,
+            "hit_at_10": 0.5,
+            "mrr": 0.1888
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 11,
+            "hit_at_1": 0.6364,
+            "hit_at_5": 0.6364,
+            "hit_at_10": 0.6364,
+            "mrr": 0.6364
+          },
+          "flask": {
+            "n": 11,
+            "hit_at_1": 0.4545,
+            "hit_at_5": 0.8182,
+            "hit_at_10": 0.9091,
+            "mrr": 0.6212
+          },
+          "requests": {
+            "n": 11,
+            "hit_at_1": 0.6364,
+            "hit_at_5": 0.6364,
+            "hit_at_10": 0.8182,
+            "mrr": 0.6645
+          }
+        },
+        "router": {
+          "n": 41,
+          "accuracy": 0.3902,
+          "confusion": {
+            "code->both": 25,
+            "code->code": 7,
+            "commits->commits": 9
+          }
+        },
+        "latency": {
+          "n": 41,
+          "p50_ms": 4208.22,
+          "p95_ms": 4558.71,
+          "mean_ms": 3353.4
+        },
+        "expansion": {
+          "questions_with_expansion": 15,
+          "total_expanded_chunks": 25,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 33
+        }
+      },
+      "holdout": {
+        "overall": {
+          "n": 12,
+          "hit_at_1": 0.4167,
+          "hit_at_5": 0.5,
+          "hit_at_10": 0.5833,
+          "mrr": 0.4722
+        },
+        "by_type": {
+          "commit": {
+            "n": 3,
+            "hit_at_1": 0.6667,
+            "hit_at_5": 0.6667,
+            "hit_at_10": 0.6667,
+            "mrr": 0.6667
+          },
+          "identifier": {
+            "n": 3,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "nl": {
+            "n": 6,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.1667,
+            "hit_at_10": 0.3333,
+            "mrr": 0.1111
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.25,
+            "hit_at_5": 0.25,
+            "hit_at_10": 0.25,
+            "mrr": 0.25
+          },
+          "flask": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.5,
+            "hit_at_10": 0.5,
+            "mrr": 0.5
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.75,
+            "hit_at_10": 1.0,
+            "mrr": 0.6667
+          }
+        },
+        "router": {
+          "n": 15,
+          "accuracy": 0.2667,
+          "confusion": {
+            "code->both": 11,
+            "code->code": 1,
+            "commits->commits": 3
+          }
+        },
+        "latency": {
+          "n": 15,
+          "p50_ms": 4239.79,
+          "p95_ms": 4558.85,
+          "mean_ms": 3397.39
+        },
+        "expansion": {
+          "questions_with_expansion": 6,
+          "total_expanded_chunks": 10,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 12
+        }
+      },
+      "holdout2": {
+        "overall": {
+          "n": 20,
+          "hit_at_1": 0.55,
+          "hit_at_5": 0.65,
+          "hit_at_10": 0.7,
+          "mrr": 0.6071
+        },
+        "by_type": {
+          "commit": {
+            "n": 6,
+            "hit_at_1": 1.0,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 1.0
+          },
+          "identifier": {
+            "n": 6,
+            "hit_at_1": 0.8333,
+            "hit_at_5": 1.0,
+            "hit_at_10": 1.0,
+            "mrr": 0.9167
+          },
+          "nl": {
+            "n": 8,
+            "hit_at_1": 0.0,
+            "hit_at_5": 0.125,
+            "hit_at_10": 0.25,
+            "mrr": 0.0804
+          },
+          "unanswerable": {
+            "n": 0
+          }
+        },
+        "by_repo": {
+          "fastapi": {
+            "n": 4,
+            "hit_at_1": 0.75,
+            "hit_at_5": 0.75,
+            "hit_at_10": 0.75,
+            "mrr": 0.75
+          },
+          "flask": {
+            "n": 5,
+            "hit_at_1": 0.4,
+            "hit_at_5": 0.6,
+            "hit_at_10": 0.6,
+            "mrr": 0.5
+          },
+          "hono": {
+            "n": 7,
+            "hit_at_1": 0.5714,
+            "hit_at_5": 0.5714,
+            "hit_at_10": 0.5714,
+            "mrr": 0.5714
+          },
+          "requests": {
+            "n": 4,
+            "hit_at_1": 0.5,
+            "hit_at_5": 0.75,
+            "hit_at_10": 1.0,
+            "mrr": 0.6607
+          }
+        },
+        "router": {
+          "n": 28,
+          "accuracy": 0.3929,
+          "confusion": {
+            "code->both": 17,
+            "code->code": 5,
+            "commits->commits": 6
+          }
+        },
+        "latency": {
+          "n": 28,
+          "p50_ms": 4067.56,
+          "p95_ms": 4406.83,
+          "mean_ms": 3220.49
+        },
+        "expansion": {
+          "questions_with_expansion": 8,
+          "total_expanded_chunks": 10,
+          "expansion_contained_gold": 0,
+          "expansion_rescued_question": 0,
+          "n_answerable": 20
+        }
+      },
+      "abstention": {
+        "distributions": {
+          "top1_score": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": 0.6308,
+                "median": 0.8148,
+                "max": 0.9101
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6822,
+                "median": 0.7649,
+                "max": 0.8734
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": 0.6828,
+                "median": 0.7886,
+                "max": 0.8731
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": 0.6669,
+                "median": 0.7496,
+                "max": 0.8264
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": 0.6269,
+                "median": 0.7992,
+                "max": 0.9018
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": 0.6117,
+                "median": 0.7107,
+                "max": 0.8718
+              }
+            }
+          },
+          "margin": {
+            "dev": {
+              "answerable": {
+                "n": 33,
+                "min": -0.1735,
+                "median": 0.0632,
+                "max": 0.2533
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.2456,
+                "median": 0.0407,
+                "max": 0.0661
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 12,
+                "min": -0.0908,
+                "median": 0.0799,
+                "max": 0.1806
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": 0.018,
+                "median": 0.0384,
+                "max": 0.0433
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 20,
+                "min": -0.0336,
+                "median": 0.0893,
+                "max": 0.2184
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -0.1302,
+                "median": 0.0192,
+                "max": 0.0664
+              }
+            }
+          },
+          "best_rerank_logit": {
+            "dev": {
+              "answerable": {
+                "n": 26,
+                "min": -9.3865,
+                "median": -3.5023,
+                "max": 7.4706
+              },
+              "unanswerable": {
+                "n": 6,
+                "min": -10.8979,
+                "median": -8.3595,
+                "max": -3.6089
+              }
+            },
+            "holdout": {
+              "answerable": {
+                "n": 9,
+                "min": -8.6251,
+                "median": -5.5847,
+                "max": 6.2394
+              },
+              "unanswerable": {
+                "n": 3,
+                "min": -8.7589,
+                "median": -8.4019,
+                "max": -3.2126
+              }
+            },
+            "holdout2": {
+              "answerable": {
+                "n": 14,
+                "min": -9.722,
+                "median": -1.7354,
+                "max": 7.6888
+              },
+              "unanswerable": {
+                "n": 8,
+                "min": -10.5714,
+                "median": -6.8683,
+                "max": -1.5861
+              }
+            }
+          }
+        },
+        "rules": {
+          "floor-cosine": {
+            "fitted_on_dev": {
+              "precision": 0.3125,
+              "recall": 0.625,
+              "f1": 0.4167,
+              "n_abstained": 16,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.7704
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.3125,
+                "recall": 0.625,
+                "f1": 0.4167,
+                "n_abstained": 16,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.25,
+                "recall": 0.6667,
+                "f1": 0.3636,
+                "n_abstained": 8,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.4286,
+                "recall": 0.75,
+                "f1": 0.5455,
+                "n_abstained": 14,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "margin": {
+            "fitted_on_dev": {
+              "precision": 0.32,
+              "recall": 1.0,
+              "f1": 0.4848,
+              "n_abstained": 25,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": 0.0736
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.32,
+                "recall": 1.0,
+                "f1": 0.4848,
+                "n_abstained": 25,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.3333,
+                "recall": 1.0,
+                "f1": 0.5,
+                "n_abstained": 9,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.5,
+                "recall": 1.0,
+                "f1": 0.6667,
+                "n_abstained": 16,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "reranker": {
+            "fitted_on_dev": {
+              "precision": 1.0,
+              "recall": 0.375,
+              "f1": 0.5455,
+              "n_abstained": 3,
+              "n_unanswerable": 8,
+              "n_questions": 41,
+              "threshold": -9.4309
+            },
+            "applied": {
+              "dev": {
+                "precision": 1.0,
+                "recall": 0.375,
+                "f1": 0.5455,
+                "n_abstained": 3,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.75,
+                "recall": 0.375,
+                "f1": 0.5,
+                "n_abstained": 4,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "identifier": {
+            "fitted_on_dev": null,
+            "applied": {
+              "dev": {
+                "precision": 1.0,
+                "recall": 0.25,
+                "f1": 0.4,
+                "n_abstained": 2,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 1.0,
+                "recall": 0.125,
+                "f1": 0.2222,
+                "n_abstained": 1,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          },
+          "floor-0.6-shipped": {
+            "fitted_on_dev": {
+              "threshold": 0.6,
+              "note": "shipped value, not fitted"
+            },
+            "applied": {
+              "dev": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 41
+              },
+              "holdout": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 3,
+                "n_questions": 15
+              },
+              "holdout2": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "n_abstained": 0,
+                "n_unanswerable": 8,
+                "n_questions": 28
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paired": {
+    "baseline vs exclude [dev]": {
+      "wins": 0,
+      "losses": 10,
+      "ties": 23
+    },
+    "baseline vs exclude [holdout]": {
+      "wins": 0,
+      "losses": 4,
+      "ties": 8
+    },
+    "baseline vs exclude [holdout2]": {
+      "wins": 0,
+      "losses": 3,
+      "ties": 17
+    },
+    "baseline vs downrank-0.9 [dev]": {
+      "wins": 0,
+      "losses": 9,
+      "ties": 24
+    },
+    "baseline vs downrank-0.9 [holdout]": {
+      "wins": 0,
+      "losses": 4,
+      "ties": 8
+    },
+    "baseline vs downrank-0.9 [holdout2]": {
+      "wins": 0,
+      "losses": 2,
+      "ties": 18
+    },
+    "baseline vs downrank-0.8 [dev]": {
+      "wins": 0,
+      "losses": 9,
+      "ties": 24
+    },
+    "baseline vs downrank-0.8 [holdout]": {
+      "wins": 0,
+      "losses": 4,
+      "ties": 8
+    },
+    "baseline vs downrank-0.8 [holdout2]": {
+      "wins": 0,
+      "losses": 2,
+      "ties": 18
+    },
+    "baseline vs downrank-0.6 [dev]": {
+      "wins": 0,
+      "losses": 9,
+      "ties": 24
+    },
+    "baseline vs downrank-0.6 [holdout]": {
+      "wins": 0,
+      "losses": 4,
+      "ties": 8
+    },
+    "baseline vs downrank-0.6 [holdout2]": {
+      "wins": 0,
+      "losses": 2,
+      "ties": 18
+    },
+    "baseline vs exclude+rerank [dev]": {
+      "wins": 4,
+      "losses": 8,
+      "ties": 21
+    },
+    "baseline vs exclude+rerank [holdout]": {
+      "wins": 0,
+      "losses": 3,
+      "ties": 9
+    },
+    "baseline vs exclude+rerank [holdout2]": {
+      "wins": 0,
+      "losses": 3,
+      "ties": 17
+    },
+    "exclude vs downrank-0.9 [dev]": {
+      "wins": 1,
+      "losses": 0,
+      "ties": 32
+    },
+    "exclude vs downrank-0.9 [holdout]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 12
+    },
+    "exclude vs downrank-0.9 [holdout2]": {
+      "wins": 1,
+      "losses": 0,
+      "ties": 19
+    },
+    "exclude vs downrank-0.8 [dev]": {
+      "wins": 1,
+      "losses": 0,
+      "ties": 32
+    },
+    "exclude vs downrank-0.8 [holdout]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 12
+    },
+    "exclude vs downrank-0.8 [holdout2]": {
+      "wins": 1,
+      "losses": 0,
+      "ties": 19
+    },
+    "exclude vs downrank-0.6 [dev]": {
+      "wins": 1,
+      "losses": 0,
+      "ties": 32
+    },
+    "exclude vs downrank-0.6 [holdout]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 12
+    },
+    "exclude vs downrank-0.6 [holdout2]": {
+      "wins": 1,
+      "losses": 0,
+      "ties": 19
+    },
+    "exclude vs exclude+rerank [dev]": {
+      "wins": 6,
+      "losses": 4,
+      "ties": 23
+    },
+    "exclude vs exclude+rerank [holdout]": {
+      "wins": 2,
+      "losses": 1,
+      "ties": 9
+    },
+    "exclude vs exclude+rerank [holdout2]": {
+      "wins": 2,
+      "losses": 2,
+      "ties": 16
+    },
+    "downrank-0.9 vs downrank-0.8 [dev]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 33
+    },
+    "downrank-0.9 vs downrank-0.8 [holdout]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 12
+    },
+    "downrank-0.9 vs downrank-0.8 [holdout2]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 20
+    },
+    "downrank-0.9 vs downrank-0.6 [dev]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 33
+    },
+    "downrank-0.9 vs downrank-0.6 [holdout]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 12
+    },
+    "downrank-0.9 vs downrank-0.6 [holdout2]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 20
+    },
+    "downrank-0.9 vs exclude+rerank [dev]": {
+      "wins": 5,
+      "losses": 4,
+      "ties": 24
+    },
+    "downrank-0.9 vs exclude+rerank [holdout]": {
+      "wins": 2,
+      "losses": 1,
+      "ties": 9
+    },
+    "downrank-0.9 vs exclude+rerank [holdout2]": {
+      "wins": 1,
+      "losses": 2,
+      "ties": 17
+    },
+    "downrank-0.8 vs downrank-0.6 [dev]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 33
+    },
+    "downrank-0.8 vs downrank-0.6 [holdout]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 12
+    },
+    "downrank-0.8 vs downrank-0.6 [holdout2]": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 20
+    },
+    "downrank-0.8 vs exclude+rerank [dev]": {
+      "wins": 5,
+      "losses": 4,
+      "ties": 24
+    },
+    "downrank-0.8 vs exclude+rerank [holdout]": {
+      "wins": 2,
+      "losses": 1,
+      "ties": 9
+    },
+    "downrank-0.8 vs exclude+rerank [holdout2]": {
+      "wins": 1,
+      "losses": 2,
+      "ties": 17
+    },
+    "downrank-0.6 vs exclude+rerank [dev]": {
+      "wins": 5,
+      "losses": 4,
+      "ties": 24
+    },
+    "downrank-0.6 vs exclude+rerank [holdout]": {
+      "wins": 2,
+      "losses": 1,
+      "ties": 9
+    },
+    "downrank-0.6 vs exclude+rerank [holdout2]": {
+      "wins": 1,
+      "losses": 2,
+      "ties": 17
+    }
+  }
+}

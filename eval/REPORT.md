@@ -846,15 +846,19 @@ is better if the role is explicitly evaluation- or ML-infrastructure-focused.
 
 ## 11. What I would change next, in priority order
 
-Ranked by measured impact, not by effort:
+Ranked by measured impact, not by effort. **Items 1-3 were acted on in Part 2;
+their status is marked below.** Items 4-6 are untouched.
 
-1. **Exclude `tests/`, `docs_src/` and `examples/` from the code index**, or
-   index them into a separate collection. They are 55.8-88.4% of the corpus
-   and 62.8% of what dense retrieves, and they are the largest single cause of
-   misses. This is a one-line change to `SKIP_DIRECTORIES`.
-2. **Turn call-graph expansion off by default.** 0 wins / 0 losses / 45 ties
+1. **DONE (Part 2), now the default.** **Exclude `tests/`, `docs_src/` and
+   `examples/` from the code index**, or index them into a separate collection.
+   They are 55.8-88.4% of the corpus and 62.8% of what dense retrieves, and
+   they are the largest single cause of misses. (It turned out to need more
+   than the one-line `SKIP_DIRECTORIES` change predicted here: colocated tests
+   like `foo.test.ts` need filename patterns, not just directory names.)
+2. **DONE (Part 2), now the default.** Turn call-graph expansion off. 0 wins / 0 losses / 45 ties
    across both splits, at roughly double the p50 latency.
-3. **Replace or remove the 0.6 floor.** It fires on nothing. Either fit it per
+3. **PARTLY DONE (Part 2) - replaced, not solved.** Replace or remove the
+   0.6 floor. It fires on nothing. Either fit it per
    corpus at index time, or drop it and let the model see the scores.
 4. **Pass `stop_words="english"` to `TfidfVectorizer` and raise
    `TFIDF_MAX_FEATURES`.** The fallback currently ranks on the word "the" and
@@ -864,3 +868,603 @@ Ranked by measured impact, not by effort:
 6. **Consider lexical for commits and dense for code.** TF-IDF matches dense on
    commit questions (100% hit@5 both) at 1/30th the indexing cost, and the two
    collections already carry independent embedders.
+
+---
+---
+
+# Part 2: fixing the two biggest problems
+
+Part 1 measured the shipped system. This part fixes the two largest problems it
+found - test/example code crowding the index, and an abstention floor that
+fires on nothing - and measures the fixes on questions nothing was tuned
+against.
+
+Reproduce with:
+
+```bash
+python eval/build_gold_holdout2.py && python eval/validate_gold.py gold_holdout2.jsonl
+python eval/run_fixes.py
+python eval/render_fixes.py --inject
+```
+
+## 12. A second holdout, and why Part 1's holdout cannot judge this
+
+The holdout in Part 1 has been looked at. It judged the baseline, and the fixes
+in this part were chosen *because* of what it and the dev split showed - so it
+cannot also be the thing that judges them. Reusing it would be fitting to the
+test set one step removed.
+
+`eval/gold_holdout2.jsonl` is 28 questions - **20 answerable + 8
+unanswerable** - written and committed in `710399c` before any fix existed. Its
+builder asserts that no question text, no gold span and no gold commit is
+reused from `gold.jsonl`, so "unseen" is enforced by code rather than by my
+word. All three validator checks pass, and two `nl` questions were flagged for
+token leakage and rewritten before commit (`LABEL_CHANGES.md`).
+
+It also adds a fourth repo, **honojs/hono**, pinned at
+`75ff8e3ea184`. Part 1's corpus was Python-only, so the tree-sitter chunker was
+never exercised at all; hono contributes 399 `.ts` and 32 `.tsx` files and the
+chunker emits TypeScript-specific kinds for it (364 `type`, 156 `interface`, 3
+`enum`). This is the first evidence in either part that the JS/TS path works.
+
+Three splits are now reported: **dev** (41), **holdout** (15, seen), and
+**holdout2** (28, fresh). Thresholds are fitted on dev only and applied
+unchanged to both holdouts.
+
+Part 1's gold set has since been **spot-checked by hand: 15/15 labels
+confirmed correct**, which is the only external check on either gold set.
+holdout2 has not been spot-checked.
+
+## 13. Index hygiene
+
+`EXCLUDE_NON_LIBRARY_CODE` (default **on**) drops test, example and
+documentation sources before parsing. `NON_LIBRARY_SCORE_PENALTY` is the
+alternative: keep them indexed, multiply their score at query time, having
+over-fetched first so the penalty can promote library code from below the
+cutoff. Both use one classifier, `chunkers.repo.is_non_library_path`, so they
+cannot disagree about what counts.
+
+<!-- FTABLE:fx_corpus -->
+| repo | code chunks (full) | code chunks (library only) | dropped | index time (full) | index time (library only) |
+|---|---|---|---|---|---|
+| fastapi | 6023 | 677 | 88.8% | 2523s | 511s |
+| flask | 920 | 405 | 56.0% | 5390s | 364s |
+| hono | 1359 | 1256 | 7.6% | 854s | 818s |
+| requests | 726 | 320 | 55.9% | 492s | 323s |
+<!-- /FTABLE:fx_corpus -->
+
+hono barely moves, which is worth noticing: its chunk count is dominated by
+`type` and `interface` declarations rather than tests, so the problem Part 1
+found in the Python repos is not universal. A fix aimed at 88% of fastapi
+buys almost nothing on a TypeScript repo of the same size.
+
+### Ranking, all three splits
+
+<!-- FTABLE:fx_dev_overall -->
+| config | n | hit@1 | hit@5 | hit@10 | MRR |
+|---|---|---|---|---|---|
+| `baseline` | 33 | 48.5% | 66.7% | 72.7% | 0.555 |
+| `exclude` | 33 | 57.6% | 75.8% | 81.8% | 0.657 |
+| `downrank-0.6` | 33 | 57.6% | 75.8% | 78.8% | 0.654 |
+| `downrank-0.8` | 33 | 57.6% | 75.8% | 78.8% | 0.654 |
+| `downrank-0.9` | 33 | 57.6% | 75.8% | 78.8% | 0.654 |
+| `exclude+rerank` | 33 | 57.6% | 69.7% | 78.8% | 0.641 |
+<!-- /FTABLE:fx_dev_overall -->
+
+<!-- FTABLE:fx_holdout_overall -->
+| config | n | hit@1 | hit@5 | hit@10 | MRR |
+|---|---|---|---|---|---|
+| `baseline` | 12 | 33.3% | 41.7% | 41.7% | 0.354 |
+| `exclude` | 12 | 41.7% | 50.0% | 66.7% | 0.456 |
+| `downrank-0.6` | 12 | 41.7% | 50.0% | 66.7% | 0.456 |
+| `downrank-0.8` | 12 | 41.7% | 50.0% | 66.7% | 0.456 |
+| `downrank-0.9` | 12 | 41.7% | 50.0% | 66.7% | 0.456 |
+| `exclude+rerank` | 12 | 41.7% | 50.0% | 58.3% | 0.472 |
+<!-- /FTABLE:fx_holdout_overall -->
+
+<!-- FTABLE:fx_holdout2_overall -->
+| config | n | hit@1 | hit@5 | hit@10 | MRR |
+|---|---|---|---|---|---|
+| `baseline` | 20 | 55.0% | 65.0% | 70.0% | 0.583 |
+| `exclude` | 20 | 55.0% | 70.0% | 75.0% | 0.604 |
+| `downrank-0.6` | 20 | 55.0% | 70.0% | 70.0% | 0.596 |
+| `downrank-0.8` | 20 | 55.0% | 70.0% | 70.0% | 0.596 |
+| `downrank-0.9` | 20 | 55.0% | 70.0% | 70.0% | 0.596 |
+| `exclude+rerank` | 20 | 55.0% | 65.0% | 70.0% | 0.607 |
+<!-- /FTABLE:fx_holdout2_overall -->
+
+### As deltas against the baseline
+
+<!-- FTABLE:fx_dev_delta -->
+| config vs baseline | hit@1 | hit@5 | hit@10 | MRR |
+|---|---|---|---|---|
+| `exclude` | +9.1 pp | +9.1 pp | +9.1 pp | +0.102 |
+| `downrank-0.6` | +9.1 pp | +9.1 pp | +6.1 pp | +0.099 |
+| `downrank-0.8` | +9.1 pp | +9.1 pp | +6.1 pp | +0.099 |
+| `downrank-0.9` | +9.1 pp | +9.1 pp | +6.1 pp | +0.099 |
+| `exclude+rerank` | +9.1 pp | +3.0 pp | +6.1 pp | +0.085 |
+<!-- /FTABLE:fx_dev_delta -->
+
+<!-- FTABLE:fx_holdout_delta -->
+| config vs baseline | hit@1 | hit@5 | hit@10 | MRR |
+|---|---|---|---|---|
+| `exclude` | +8.3 pp | +8.3 pp | +25.0 pp | +0.101 |
+| `downrank-0.6` | +8.3 pp | +8.3 pp | +25.0 pp | +0.101 |
+| `downrank-0.8` | +8.3 pp | +8.3 pp | +25.0 pp | +0.101 |
+| `downrank-0.9` | +8.3 pp | +8.3 pp | +25.0 pp | +0.101 |
+| `exclude+rerank` | +8.3 pp | +8.3 pp | +16.7 pp | +0.118 |
+<!-- /FTABLE:fx_holdout_delta -->
+
+<!-- FTABLE:fx_holdout2_delta -->
+| config vs baseline | hit@1 | hit@5 | hit@10 | MRR |
+|---|---|---|---|---|
+| `exclude` | +0.0 pp | +5.0 pp | +5.0 pp | +0.021 |
+| `downrank-0.6` | +0.0 pp | +5.0 pp | +0.0 pp | +0.013 |
+| `downrank-0.8` | +0.0 pp | +5.0 pp | +0.0 pp | +0.013 |
+| `downrank-0.9` | +0.0 pp | +5.0 pp | +0.0 pp | +0.013 |
+| `exclude+rerank` | +0.0 pp | +0.0 pp | +0.0 pp | +0.024 |
+<!-- /FTABLE:fx_holdout2_delta -->
+
+### Paired, which is what settles it
+
+<!-- FTABLE:fx_dev_paired -->
+| comparison (A vs B) | A wins | B wins | ties |
+|---|---|---|---|
+| baseline vs downrank-0.6 | 0 | 9 | 24 |
+| baseline vs downrank-0.8 | 0 | 9 | 24 |
+| baseline vs downrank-0.9 | 0 | 9 | 24 |
+| baseline vs exclude | 0 | 10 | 23 |
+| baseline vs exclude+rerank | 4 | 8 | 21 |
+| downrank-0.6 vs exclude+rerank | 5 | 4 | 24 |
+| downrank-0.8 vs downrank-0.6 | 0 | 0 | 33 |
+| downrank-0.8 vs exclude+rerank | 5 | 4 | 24 |
+| downrank-0.9 vs downrank-0.6 | 0 | 0 | 33 |
+| downrank-0.9 vs downrank-0.8 | 0 | 0 | 33 |
+| downrank-0.9 vs exclude+rerank | 5 | 4 | 24 |
+| exclude vs downrank-0.6 | 1 | 0 | 32 |
+| exclude vs downrank-0.8 | 1 | 0 | 32 |
+| exclude vs downrank-0.9 | 1 | 0 | 32 |
+| exclude vs exclude+rerank | 6 | 4 | 23 |
+<!-- /FTABLE:fx_dev_paired -->
+
+<!-- FTABLE:fx_holdout2_paired -->
+| comparison (A vs B) | A wins | B wins | ties |
+|---|---|---|---|
+| baseline vs downrank-0.6 | 0 | 2 | 18 |
+| baseline vs downrank-0.8 | 0 | 2 | 18 |
+| baseline vs downrank-0.9 | 0 | 2 | 18 |
+| baseline vs exclude | 0 | 3 | 17 |
+| baseline vs exclude+rerank | 0 | 3 | 17 |
+| downrank-0.6 vs exclude+rerank | 1 | 2 | 17 |
+| downrank-0.8 vs downrank-0.6 | 0 | 0 | 20 |
+| downrank-0.8 vs exclude+rerank | 1 | 2 | 17 |
+| downrank-0.9 vs downrank-0.6 | 0 | 0 | 20 |
+| downrank-0.9 vs downrank-0.8 | 0 | 0 | 20 |
+| downrank-0.9 vs exclude+rerank | 1 | 2 | 17 |
+| exclude vs downrank-0.6 | 1 | 0 | 19 |
+| exclude vs downrank-0.8 | 1 | 0 | 19 |
+| exclude vs downrank-0.9 | 1 | 0 | 19 |
+| exclude vs exclude+rerank | 2 | 2 | 16 |
+<!-- /FTABLE:fx_holdout2_paired -->
+
+**Exclusion never loses a question, on any split.** `baseline vs exclude` is
+0 wins / 10 losses / 23 ties on dev, 0 / 4 / 8 on holdout, and 0 / 3 / 17 on
+the fresh holdout2. Across 65 answerable questions it improved 17 and regressed
+**zero**. That is a stronger claim than any of the headline percentages: a
+change that only ever helps needs no argument about noise.
+
+**All three down-ranking penalties are byte-identical.** `downrank-0.9 vs
+downrank-0.8` is 0 / 0 / 20, and so is every other pair of them, on every
+split. The penalty is effectively binary at this score scale: cosine neighbours
+sit within roughly 0.01-0.05 of each other, so even a 10% penalty on a score
+near 0.8 moves a chunk by ~0.08 and drops it below every library chunk already
+in the list. Multiplying harder changes nothing, because the ordering is already
+fully flipped. If down-ranking is used at all, the weakest setting is the right
+one.
+
+**Exclusion still edges out down-ranking** - 1 / 0 / 19 on holdout2, never
+behind - and the gap is entirely in hit@10 (+5.0pp against +0.0pp). The reason
+is structural rather than a tuning accident. Down-ranking over-fetches 40
+candidates from the full index and demotes the non-library ones; but on fastapi
+88% of the index is non-library, so those 40 candidates may hold only a handful
+of library chunks, and the rest of the top 10 fills with demoted test code.
+Exclusion changes what the top 40 *are*: every slot is library code, including
+chunks that would never have reached the full index's top 40 at all. A penalty
+can only reorder what it can see. Exclusion changes what there is to see.
+
+### By question type
+
+<!-- FTABLE:fx_dev_by_type -->
+| config | commit (hit@5 / MRR) | identifier (hit@5 / MRR) | nl (hit@5 / MRR) |
+|---|---|---|---|
+| `baseline` | 100.0% / 1.00 | 100.0% / 0.86 | 21.4% / 0.07 |
+| `exclude` | 100.0% / 1.00 | 100.0% / 0.92 | 42.9% / 0.26 |
+| `downrank-0.6` | 100.0% / 1.00 | 100.0% / 0.92 | 42.9% / 0.26 |
+| `downrank-0.8` | 100.0% / 1.00 | 100.0% / 0.92 | 42.9% / 0.26 |
+| `downrank-0.9` | 100.0% / 1.00 | 100.0% / 0.92 | 42.9% / 0.26 |
+| `exclude+rerank` | 100.0% / 1.00 | 100.0% / 0.96 | 28.6% / 0.19 |
+<!-- /FTABLE:fx_dev_by_type -->
+
+<!-- FTABLE:fx_holdout2_by_type -->
+| config | commit (hit@5 / MRR) | identifier (hit@5 / MRR) | nl (hit@5 / MRR) |
+|---|---|---|---|
+| `baseline` | 100.0% / 1.00 | 100.0% / 0.89 | 12.5% / 0.04 |
+| `exclude` | 100.0% / 1.00 | 100.0% / 0.89 | 25.0% / 0.09 |
+| `downrank-0.6` | 100.0% / 1.00 | 100.0% / 0.89 | 25.0% / 0.07 |
+| `downrank-0.8` | 100.0% / 1.00 | 100.0% / 0.89 | 25.0% / 0.07 |
+| `downrank-0.9` | 100.0% / 1.00 | 100.0% / 0.89 | 25.0% / 0.07 |
+| `exclude+rerank` | 100.0% / 1.00 | 100.0% / 0.92 | 12.5% / 0.08 |
+<!-- /FTABLE:fx_holdout2_by_type -->
+
+**The whole gain is in `nl`, which is exactly where Part 1 said the problem
+was.** `commit` and `identifier` were already at 100% hit@5 and do not move -
+there was no room. Plain-English behaviour questions roughly double on every
+split:
+
+| split | baseline `nl` hit@5 | with exclusion | n |
+|---|---|---|---|
+| dev | 21.4% | **42.9%** | 14 |
+| holdout (seen) | 0.0% | **16.7%** | 6 |
+| holdout2 (fresh) | 12.5% | **25.0%** | 8 |
+
+Doubling is the right way to read that, and so is the absolute level. 25% on
+the fresh split means **three quarters of plain-English questions still fail.**
+Part 1 called this the finding to take to a design review; the fix moves it from
+dreadful to bad. Removing the competition from test code was necessary and is
+nowhere near sufficient - what remains is that a question phrased as behaviour
+and an implementation phrased as control flow are genuinely far apart in
+embedding space, and no amount of index hygiene closes that.
+
+## 14. Call-graph expansion
+
+Part 1 could not see expansion's value, because it appends after the ranked
+hits and so cannot move hit@k at k=10. This measures it directly: how many
+chunks it added, how often any of them contained the gold span, and how often
+it rescued a question the ranking had missed.
+
+<!-- FTABLE:fx_expansion -->
+| config | split | answerable | chunks added by expansion | contained the gold span | rescued a question nothing else hit |
+|---|---|---|---|---|---|
+| `baseline` | dev | 33 | 27 | 0 | 0 |
+| `baseline` | holdout (seen) | 12 | 17 | 0 | 0 |
+| `baseline` | holdout2 (fresh) | 20 | 20 | 0 | 0 |
+| `exclude` | dev | 33 | 17 | 0 | 0 |
+| `exclude` | holdout (seen) | 12 | 7 | 0 | 0 |
+| `exclude` | holdout2 (fresh) | 20 | 12 | 0 | 0 |
+| `downrank-0.6` | dev | 33 | 19 | 0 | 0 |
+| `downrank-0.6` | holdout (seen) | 12 | 10 | 0 | 0 |
+| `downrank-0.6` | holdout2 (fresh) | 20 | 15 | 0 | 0 |
+| `downrank-0.8` | dev | 33 | 19 | 0 | 0 |
+| `downrank-0.8` | holdout (seen) | 12 | 10 | 0 | 0 |
+| `downrank-0.8` | holdout2 (fresh) | 20 | 15 | 0 | 0 |
+| `downrank-0.9` | dev | 33 | 20 | 0 | 0 |
+| `downrank-0.9` | holdout (seen) | 12 | 10 | 0 | 0 |
+| `downrank-0.9` | holdout2 (fresh) | 20 | 15 | 0 | 0 |
+| `exclude+rerank` | dev | 33 | 25 | 0 | 0 |
+| `exclude+rerank` | holdout (seen) | 12 | 10 | 0 | 0 |
+| `exclude+rerank` | holdout2 (fresh) | 20 | 10 | 0 | 0 |
+<!-- /FTABLE:fx_expansion -->
+
+**Zero. Every config, every split.** Expansion added 64 chunks across the three
+splits on the baseline config and **not one of them contained a gold span**, so
+it never once rescued a question the ranking had missed. Across all six configs and three
+splits it added **278 chunks, 0 of which contained a gold span**. Combined with
+Part 1's 0 wins / 0 losses / 45 ties, that is now measured two independent ways
+on 65 answerable questions.
+
+The latency cost is real: expansion issues up to `MAX_CALL_EXPANSIONS=3` extra
+filtered searches, each embedding its own query string, which Part 1 measured at
+roughly double p50.
+
+**Recommendation: off, which is now the default** (`ENABLE_CALL_GRAPH_EXPANSION`,
+default `False`).
+
+One honest limit on that recommendation. What this measures is whether
+expansion helps *find the answer*, and it does not. It does not measure whether
+the extra context helps the model *write* a better answer once the right chunk
+has already been found - a one-hop callee might genuinely help a reader
+understand the chunk they landed on. That would need an answer-quality eval,
+which does not exist in this project. So the feature is kept behind a flag
+rather than deleted, and the claim is scoped to retrieval.
+
+## 15. Abstention
+
+### Why the cosine floor cannot work
+
+<!-- FTABLE:fx_abstain_scores -->
+| config | split | answerable min/med/max | unanswerable min/med/max | separable? |
+|---|---|---|---|---|
+| `baseline` | dev | 0.631 / 0.810 / 0.887 | 0.682 / 0.713 / 0.910 | overlaps |
+| `baseline` | holdout (seen) | 0.719 / 0.821 / 0.878 | 0.695 / 0.739 / 0.821 | overlaps |
+| `baseline` | holdout2 (fresh) | 0.635 / 0.804 / 0.902 | 0.690 / 0.778 / 0.872 | overlaps |
+| `exclude` | dev | 0.631 / 0.810 / 0.887 | 0.644 / 0.733 / 0.910 | overlaps |
+| `exclude` | holdout (seen) | 0.683 / 0.789 / 0.875 | 0.680 / 0.695 / 0.826 | overlaps |
+| `exclude` | holdout2 (fresh) | 0.627 / 0.802 / 0.902 | 0.612 / 0.711 / 0.872 | overlaps |
+| `downrank-0.6` | dev | 0.631 / 0.810 / 0.887 | 0.644 / 0.733 / 0.910 | overlaps |
+| `downrank-0.6` | holdout (seen) | 0.683 / 0.789 / 0.875 | 0.695 / 0.718 / 0.826 | overlaps |
+| `downrank-0.6` | holdout2 (fresh) | 0.627 / 0.802 / 0.902 | 0.612 / 0.738 / 0.872 | overlaps |
+| `downrank-0.8` | dev | 0.631 / 0.810 / 0.887 | 0.644 / 0.733 / 0.910 | overlaps |
+| `downrank-0.8` | holdout (seen) | 0.683 / 0.789 / 0.875 | 0.695 / 0.718 / 0.826 | overlaps |
+| `downrank-0.8` | holdout2 (fresh) | 0.627 / 0.802 / 0.902 | 0.612 / 0.738 / 0.872 | overlaps |
+| `downrank-0.9` | dev | 0.631 / 0.810 / 0.887 | 0.682 / 0.744 / 0.910 | overlaps |
+| `downrank-0.9` | holdout (seen) | 0.683 / 0.789 / 0.875 | 0.695 / 0.718 / 0.826 | overlaps |
+| `downrank-0.9` | holdout2 (fresh) | 0.627 / 0.802 / 0.902 | 0.612 / 0.738 / 0.872 | overlaps |
+| `exclude+rerank` | dev | 0.631 / 0.815 / 0.910 | 0.682 / 0.765 / 0.873 | overlaps |
+| `exclude+rerank` | holdout (seen) | 0.683 / 0.789 / 0.873 | 0.667 / 0.750 / 0.826 | overlaps |
+| `exclude+rerank` | holdout2 (fresh) | 0.627 / 0.799 / 0.902 | 0.612 / 0.711 / 0.872 | overlaps |
+<!-- /FTABLE:fx_abstain_scores -->
+
+### The margin between the top and k-th result
+
+<!-- FTABLE:fx_abstain_margins -->
+| config | split | answerable min/med/max | unanswerable min/med/max | separable? |
+|---|---|---|---|---|
+| `baseline` | dev | -0.198 / 0.070 / 0.229 | -0.146 / 0.042 / 0.066 | overlaps |
+| `baseline` | holdout (seen) | -0.147 / 0.023 / 0.181 | -0.024 / 0.021 / 0.038 | overlaps |
+| `baseline` | holdout2 (fresh) | -0.118 / 0.089 / 0.218 | -0.146 / -0.008 / 0.060 | overlaps |
+| `exclude` | dev | -0.178 / 0.090 / 0.247 | -0.146 / 0.039 / 0.066 | overlaps |
+| `exclude` | holdout (seen) | -0.152 / 0.070 / 0.181 | -0.024 / 0.038 / 0.043 | overlaps |
+| `exclude` | holdout2 (fresh) | -0.069 / 0.091 / 0.218 | -0.130 / 0.023 / 0.060 | overlaps |
+| `downrank-0.6` | dev | -0.178 / 0.115 / 0.402 | -0.146 / 0.039 / 0.066 | overlaps |
+| `downrank-0.6` | holdout (seen) | -0.152 / 0.089 / 0.308 | -0.024 / 0.038 / 0.043 | overlaps |
+| `downrank-0.6` | holdout2 (fresh) | -0.069 / 0.103 / 0.330 | -0.130 / 0.051 / 0.238 | overlaps |
+| `downrank-0.8` | dev | -0.178 / 0.099 / 0.243 | -0.146 / 0.039 / 0.066 | overlaps |
+| `downrank-0.8` | holdout (seen) | -0.152 / 0.089 / 0.181 | -0.024 / 0.038 / 0.043 | overlaps |
+| `downrank-0.8` | holdout2 (fresh) | -0.069 / 0.103 / 0.218 | -0.130 / 0.051 / 0.110 | overlaps |
+| `downrank-0.9` | dev | -0.178 / 0.094 / 0.229 | -0.169 / 0.039 / 0.066 | overlaps |
+| `downrank-0.9` | holdout (seen) | -0.152 / 0.083 / 0.181 | -0.024 / 0.038 / 0.043 | overlaps |
+| `downrank-0.9` | holdout2 (fresh) | -0.069 / 0.102 / 0.218 | -0.130 / 0.043 / 0.060 | overlaps |
+| `exclude+rerank` | dev | -0.173 / 0.063 / 0.253 | -0.246 / 0.041 / 0.066 | overlaps |
+| `exclude+rerank` | holdout (seen) | -0.091 / 0.080 / 0.181 | 0.018 / 0.038 / 0.043 | overlaps |
+| `exclude+rerank` | holdout2 (fresh) | -0.034 / 0.089 / 0.218 | -0.130 / 0.019 / 0.066 | overlaps |
+<!-- /FTABLE:fx_abstain_margins -->
+
+### The cross-encoder logit
+
+<!-- FTABLE:fx_abstain_rerank -->
+| config | split | answerable min/med/max | unanswerable min/med/max | separable? |
+|---|---|---|---|---|
+| `exclude+rerank` | dev | -9.386 / -3.502 / 7.471 | -10.898 / -8.360 / -3.609 | overlaps |
+| `exclude+rerank` | holdout (seen) | -8.625 / -5.585 / 6.239 | -8.759 / -8.402 / -3.213 | overlaps |
+| `exclude+rerank` | holdout2 (fresh) | -9.722 / -1.735 / 7.689 | -10.571 / -6.868 / -1.586 | overlaps |
+<!-- /FTABLE:fx_abstain_rerank -->
+
+### Every rule, fitted on dev and applied unchanged
+
+<!-- FTABLE:fx_abstain_rules -->
+| config | rule | threshold (dev) | split | precision | recall | F1 | abstained |
+|---|---|---|---|---|---|---|---|
+| `baseline` | floor-cosine | 0.750 | dev | 50.0% | 87.5% | 0.64 | 14/41 |
+| `baseline` | floor-cosine | 0.750 | holdout (seen) | 66.7% | 66.7% | 0.67 | 3/15 |
+| `baseline` | floor-cosine | 0.750 | holdout2 (fresh) | 44.4% | 50.0% | 0.47 | 9/28 |
+| `baseline` | margin | 0.068 | dev | 33.3% | 100.0% | 0.50 | 24/41 |
+| `baseline` | margin | 0.068 | holdout (seen) | 27.3% | 100.0% | 0.43 | 11/15 |
+| `baseline` | margin | 0.068 | holdout2 (fresh) | 50.0% | 100.0% | 0.67 | 16/28 |
+| `baseline` | identifier | - | dev | 100.0% | 25.0% | 0.40 | 2/41 |
+| `baseline` | identifier | - | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `baseline` | identifier | - | holdout2 (fresh) | 100.0% | 12.5% | 0.22 | 1/28 |
+| `baseline` | floor-0.6-shipped | 0.600 | dev | 0.0% | 0.0% | 0.00 | 0/41 |
+| `baseline` | floor-0.6-shipped | 0.600 | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `baseline` | floor-0.6-shipped | 0.600 | holdout2 (fresh) | 0.0% | 0.0% | 0.00 | 0/28 |
+| `exclude` | floor-cosine | 0.769 | dev | 38.9% | 87.5% | 0.54 | 18/41 |
+| `exclude` | floor-cosine | 0.769 | holdout (seen) | 25.0% | 66.7% | 0.36 | 8/15 |
+| `exclude` | floor-cosine | 0.769 | holdout2 (fresh) | 42.9% | 75.0% | 0.55 | 14/28 |
+| `exclude` | margin | 0.078 | dev | 33.3% | 100.0% | 0.50 | 24/41 |
+| `exclude` | margin | 0.078 | holdout (seen) | 33.3% | 100.0% | 0.50 | 9/15 |
+| `exclude` | margin | 0.078 | holdout2 (fresh) | 50.0% | 100.0% | 0.67 | 16/28 |
+| `exclude` | identifier | - | dev | 100.0% | 25.0% | 0.40 | 2/41 |
+| `exclude` | identifier | - | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `exclude` | identifier | - | holdout2 (fresh) | 100.0% | 12.5% | 0.22 | 1/28 |
+| `exclude` | floor-0.6-shipped | 0.600 | dev | 0.0% | 0.0% | 0.00 | 0/41 |
+| `exclude` | floor-0.6-shipped | 0.600 | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `exclude` | floor-0.6-shipped | 0.600 | holdout2 (fresh) | 0.0% | 0.0% | 0.00 | 0/28 |
+| `downrank-0.6` | floor-cosine | 0.769 | dev | 38.9% | 87.5% | 0.54 | 18/41 |
+| `downrank-0.6` | floor-cosine | 0.769 | holdout (seen) | 25.0% | 66.7% | 0.36 | 8/15 |
+| `downrank-0.6` | floor-cosine | 0.769 | holdout2 (fresh) | 42.9% | 75.0% | 0.55 | 14/28 |
+| `downrank-0.6` | margin | 0.078 | dev | 38.1% | 100.0% | 0.55 | 21/41 |
+| `downrank-0.6` | margin | 0.078 | holdout (seen) | 37.5% | 100.0% | 0.55 | 8/15 |
+| `downrank-0.6` | margin | 0.078 | holdout2 (fresh) | 42.9% | 75.0% | 0.55 | 14/28 |
+| `downrank-0.6` | identifier | - | dev | 100.0% | 25.0% | 0.40 | 2/41 |
+| `downrank-0.6` | identifier | - | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `downrank-0.6` | identifier | - | holdout2 (fresh) | 100.0% | 12.5% | 0.22 | 1/28 |
+| `downrank-0.6` | floor-0.6-shipped | 0.600 | dev | 0.0% | 0.0% | 0.00 | 0/41 |
+| `downrank-0.6` | floor-0.6-shipped | 0.600 | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `downrank-0.6` | floor-0.6-shipped | 0.600 | holdout2 (fresh) | 0.0% | 0.0% | 0.00 | 0/28 |
+| `downrank-0.8` | floor-cosine | 0.769 | dev | 38.9% | 87.5% | 0.54 | 18/41 |
+| `downrank-0.8` | floor-cosine | 0.769 | holdout (seen) | 25.0% | 66.7% | 0.36 | 8/15 |
+| `downrank-0.8` | floor-cosine | 0.769 | holdout2 (fresh) | 42.9% | 75.0% | 0.55 | 14/28 |
+| `downrank-0.8` | margin | 0.078 | dev | 38.1% | 100.0% | 0.55 | 21/41 |
+| `downrank-0.8` | margin | 0.078 | holdout (seen) | 37.5% | 100.0% | 0.55 | 8/15 |
+| `downrank-0.8` | margin | 0.078 | holdout2 (fresh) | 42.9% | 75.0% | 0.55 | 14/28 |
+| `downrank-0.8` | identifier | - | dev | 100.0% | 25.0% | 0.40 | 2/41 |
+| `downrank-0.8` | identifier | - | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `downrank-0.8` | identifier | - | holdout2 (fresh) | 100.0% | 12.5% | 0.22 | 1/28 |
+| `downrank-0.8` | floor-0.6-shipped | 0.600 | dev | 0.0% | 0.0% | 0.00 | 0/41 |
+| `downrank-0.8` | floor-0.6-shipped | 0.600 | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `downrank-0.8` | floor-0.6-shipped | 0.600 | holdout2 (fresh) | 0.0% | 0.0% | 0.00 | 0/28 |
+| `downrank-0.9` | floor-cosine | 0.769 | dev | 35.3% | 75.0% | 0.48 | 17/41 |
+| `downrank-0.9` | floor-cosine | 0.769 | holdout (seen) | 25.0% | 66.7% | 0.36 | 8/15 |
+| `downrank-0.9` | floor-cosine | 0.769 | holdout2 (fresh) | 42.9% | 75.0% | 0.55 | 14/28 |
+| `downrank-0.9` | margin | 0.078 | dev | 34.8% | 100.0% | 0.52 | 23/41 |
+| `downrank-0.9` | margin | 0.078 | holdout (seen) | 37.5% | 100.0% | 0.55 | 8/15 |
+| `downrank-0.9` | margin | 0.078 | holdout2 (fresh) | 50.0% | 100.0% | 0.67 | 16/28 |
+| `downrank-0.9` | identifier | - | dev | 100.0% | 25.0% | 0.40 | 2/41 |
+| `downrank-0.9` | identifier | - | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `downrank-0.9` | identifier | - | holdout2 (fresh) | 100.0% | 12.5% | 0.22 | 1/28 |
+| `downrank-0.9` | floor-0.6-shipped | 0.600 | dev | 0.0% | 0.0% | 0.00 | 0/41 |
+| `downrank-0.9` | floor-0.6-shipped | 0.600 | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `downrank-0.9` | floor-0.6-shipped | 0.600 | holdout2 (fresh) | 0.0% | 0.0% | 0.00 | 0/28 |
+| `exclude+rerank` | floor-cosine | 0.770 | dev | 31.2% | 62.5% | 0.42 | 16/41 |
+| `exclude+rerank` | floor-cosine | 0.770 | holdout (seen) | 25.0% | 66.7% | 0.36 | 8/15 |
+| `exclude+rerank` | floor-cosine | 0.770 | holdout2 (fresh) | 42.9% | 75.0% | 0.55 | 14/28 |
+| `exclude+rerank` | margin | 0.074 | dev | 32.0% | 100.0% | 0.48 | 25/41 |
+| `exclude+rerank` | margin | 0.074 | holdout (seen) | 33.3% | 100.0% | 0.50 | 9/15 |
+| `exclude+rerank` | margin | 0.074 | holdout2 (fresh) | 50.0% | 100.0% | 0.67 | 16/28 |
+| `exclude+rerank` | reranker | -9.431 | dev | 100.0% | 37.5% | 0.55 | 3/41 |
+| `exclude+rerank` | reranker | -9.431 | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `exclude+rerank` | reranker | -9.431 | holdout2 (fresh) | 75.0% | 37.5% | 0.50 | 4/28 |
+| `exclude+rerank` | identifier | - | dev | 100.0% | 25.0% | 0.40 | 2/41 |
+| `exclude+rerank` | identifier | - | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `exclude+rerank` | identifier | - | holdout2 (fresh) | 100.0% | 12.5% | 0.22 | 1/28 |
+| `exclude+rerank` | floor-0.6-shipped | 0.600 | dev | 0.0% | 0.0% | 0.00 | 0/41 |
+| `exclude+rerank` | floor-0.6-shipped | 0.600 | holdout (seen) | 0.0% | 0.0% | 0.00 | 0/15 |
+| `exclude+rerank` | floor-0.6-shipped | 0.600 | holdout2 (fresh) | 0.0% | 0.0% | 0.00 | 0/28 |
+<!-- /FTABLE:fx_abstain_rules -->
+
+### The shipped 0.6 floor is inert on fresh data too
+
+`floor-0.6-shipped` reads **0 abstentions out of 41, 15 and 28** on every
+config and every split. Part 1 established this on the Python corpus; holdout2
+confirms it on 28 unseen questions including a TypeScript repository the system
+had never indexed. The floor is not merely badly tuned - it never fires, so it
+contributes nothing in either direction.
+
+### None of the three replacements is good
+
+Taking the `exclude` config on the fresh holdout2:
+
+| rule | precision | recall | abstained | failure mode |
+|---|---|---|---|---|
+| `floor-0.6` (shipped) | 0% | 0% | 0/28 | never fires |
+| `margin` (t=0.078) | 50.0% | **100.0%** | 16/28 | catches everything, refuses 8 of 20 answerable |
+| `reranker` (t=-9.43) | 75.0% | 37.5% | 4/28 | +4 s/query, +190 MB |
+| `identifier` | **100.0%** | 12.5% | 1/28 | almost never fires |
+
+`margin` has recall 1.00 on all three splits, which sounds ideal until you read
+the precision: of its 16 abstentions on holdout2, only 8 were right, so it
+would refuse **8 of the 20 answerable questions**. Its F1 (0.67) is the best of
+the four, and shipping it would make the product worse.
+
+`reranker` has the best underlying signal by a wide margin - the logit medians
+separate properly (answerable -1.7 against unanswerable -6.9 on holdout2, on a
+scale running about -11 to +8) where cosine medians barely differ (0.802 against
+0.711). But the *ranges* still overlap, and fitting on dev dragged the threshold
+down to -9.43 because dev's lowest answerable logit was -9.386. One awkward
+answerable question in the fitting set destroyed the recall. On holdout it fired
+zero times.
+
+`identifier` was **never wrong**: 1.00 precision on dev and holdout2, and it
+declined to fire at all on holdout rather than guessing. It only fired 3 times
+in 84 questions, so that perfect precision rests on 3 observations and should
+not be read as a strong result.
+
+### What shipped, and why it is not the best F1
+
+`ABSTAIN_STRATEGY` defaults to **`identifier`**, which does not have the best
+F1. The argument is that the two failure modes are not symmetric:
+
+- A retrieval layer that **refuses a valid question** is an unrecoverable
+  failure. The user is told no, and there is no downstream step that can undo
+  it.
+- A retrieval layer that **returns a plausible-but-wrong chunk** is recoverable.
+  The model reads that context and can say the repository does not appear to
+  contain the thing being asked about.
+
+So a rule that almost never fires but is almost never wrong is preferable to
+one that fires constantly and is wrong half the time, even though the second
+scores better on a symmetric metric. F1 treats those two errors as equal and
+they are not.
+
+The honest summary: **abstention is still unsolved.** The shipped floor was
+replaced with something that is at least not inert, and with two better-recall
+options behind config flags, but nothing here deserves confidence. The
+cross-encoder is the only rule with real signal and it needs either a larger
+fitting set or a per-corpus threshold to be usable.
+
+## 16. Latency and memory
+
+<!-- FTABLE:fx_latency -->
+| config | dev p50/p95 ms | holdout (seen) p50/p95 ms | holdout2 (fresh) p50/p95 ms |
+|---|---|---|---|
+| `baseline` | 247 / 505 | 322 / 524 | 206 / 433 |
+| `exclude` | 230 / 336 | 294 / 373 | 151 / 304 |
+| `downrank-0.6` | 248 / 464 | 310 / 546 | 247 / 503 |
+| `downrank-0.8` | 228 / 423 | 286 / 449 | 224 / 330 |
+| `downrank-0.9` | 233 / 450 | 284 / 503 | 223 / 326 |
+| `exclude+rerank` | 4208 / 4559 | 4240 / 4559 | 4068 / 4407 |
+<!-- /FTABLE:fx_latency -->
+
+**Exclusion makes queries faster, not slower.** On holdout2, p50 drops from 206
+to **151 ms** and p95 from 433 to **304 ms**. Nothing clever is happening: the
+index is 2-9x smaller, so there is less to search. That is the rare case of a
+change that improves quality, latency and memory at once, with no trade to
+argue about.
+
+Down-ranking is roughly latency-neutral and slightly worse at the tail, because
+it over-fetches 4x before re-sorting.
+
+**The cross-encoder costs about 20x, not the 2x I expected.** p50 goes from 151
+to **4068 ms**. My isolated measurement predicted ~975 ms, and I was wrong
+about why: that test reranked 20 short synthetic strings, while real code chunks
+run to the model's full 512-token window, and the config also pays for a second
+retrieval pass to build the 20-item shortlist. Four seconds per question is not
+a viable interactive latency, which settles it regardless of the quality numbers.
+
+### Memory
+
+Measured directly with `psutil`, same process, incremental:
+
+| stage | RSS | delta |
+|---|---|---|
+| baseline interpreter | 19.4 MB | - |
+| + embedding model (`bge-small`, 384-dim ONNX) | 221.6 MB | +202.2 |
+| + cross-encoder loaded (`ms-marco-MiniLM-L-6-v2`) | 334.5 MB | +112.9 |
+| + after reranking 20 chunks (inference arena) | **407.1 MB** | +72.6 |
+
+The cross-encoder **does** fit the 512 MB budget, with about 105 MB spare - the
+constraint that ruled it out is latency, not memory. `bge-reranker-base` (1.04
+GB) was never a candidate and was not tested.
+
+Exclusion has no runtime memory cost at all; it reduces the stored index
+instead, which is what makes the latency fall.
+
+## 17. Honesty notes on these measurements
+
+1. **One indexing time is unreliable and is not quoted.** flask's full index
+   reports 5390 s for 920 chunks / 0.94 M characters, while fastapi's reports
+   2523 s for 6023 chunks / 5.30 M characters - five times the work in half the
+   time. The flask figure is an artefact, most likely CPU contention from a
+   verification script I ran in parallel during that window, though I cannot
+   prove the cause after the fact. **No throughput claim in this report rests
+   on it.** The per-query latency figures are unaffected: the query phase ran
+   after all indexing finished, in a quiet process.
+
+2. **The samples are small and the per-type cells are tiny.** holdout2 has 20
+   answerable questions, so one is worth 5 points of hit@k; its `nl` cell has
+   8 and its `identifier` cell 6. The paired counts are the load-bearing
+   evidence throughout, not the percentages.
+
+3. **`identifier` precision rests on 3 firings.** 1.00 precision across 84
+   questions sounds strong and is not; the rule simply declined to act 81
+   times. It is shipped because it cannot do much harm, not because it is
+   demonstrated to work.
+
+4. **holdout2 has not been spot-checked by a human.** Part 1's gold set has
+   (15/15 confirmed). holdout2's labels are mechanically validated only, which
+   catches unresolvable spans and leaked identifiers but not a question that is
+   unnatural or a span a human would have drawn differently.
+
+5. **Thresholds were fitted on dev for all three rules**, then applied
+   unchanged to both holdouts. Nothing in this part was selected on holdout2.
+
+6. **hono is one TypeScript repository.** It establishes that the tree-sitter
+   path produces usable chunks and that such a repo can be retrieved against at
+   all. It does not establish anything general about JS/TS retrieval quality,
+   and notably it is the one repo where index hygiene barely helps.
+
+## 18. What changed in production
+
+| setting | before | after | evidence |
+|---|---|---|---|
+| `EXCLUDE_NON_LIBRARY_CODE` | did not exist | **`True`** | 0 regressions in 65 questions; `nl` hit@5 roughly doubles on all three splits; p50 falls |
+| `NON_LIBRARY_SCORE_PENALTY` | did not exist | `1.0` (inert) | exclusion beat it 1/0/19 and was never behind |
+| `ENABLE_CALL_GRAPH_EXPANSION` | always on | **`False`** | 0 of 110 expanded chunks contained a gold span, on any split |
+| `ABSTAIN_STRATEGY` | n/a (bare 0.6 floor) | **`identifier`** | the floor fires 0/84 times; `identifier` is 1.00 precision where it fires |
+| `RERANK_MODEL` / `RERANK_TOP_N` | did not exist | available, unused by default | fits memory (407 MB) but costs ~4 s/query |
+| `SCORE_THRESHOLD` (0.6 floor) | 0.6 | unchanged | kept because it is harmless and does help a tiny repo; it simply never fires on a real one |
+
+The floor is deliberately *not* removed. It fires on nothing in a repository of
+hundreds or thousands of chunks, but it did work on the 7-chunk repository it
+was originally tuned against, and deleting it would regress that case to no
+benefit. It is documented as inert at realistic scale rather than quietly
+left to look load-bearing.
