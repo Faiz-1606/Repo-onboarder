@@ -45,8 +45,31 @@ Note that keeping a label is the costly choice here - both of these would have
 become hits had I moved the gold to what the retriever returned. That is
 exactly the pressure this file exists to resist.
 
-The 15-question human spot check in `SPOT_CHECK.md` has **not** been done yet.
-If it finds a bad label, the correction belongs below using the template.
+## Human spot check: done, 15/15 correct
+
+The 15-question stratified spot check in `SPOT_CHECK.md` was verified by the
+repository owner on 2026-11-21. **All 15 labels were confirmed correct** - 3
+commit, 4 identifier, 5 nl and 3 unanswerable. No corrections were needed, so
+the gold set stands as committed in `9fe9026`.
+
+That is the only external check on an otherwise AI-written gold set, and it
+passing is what licenses treating the first split's numbers as meaningful.
+
+## Second holdout
+
+`eval/gold_holdout2.jsonl` (28 questions: 20 answerable + 8 unanswerable) was
+built and committed before any fix existed, for the same reason the first gold
+set was committed before any config ran. Its builder asserts that no question
+text, gold span or gold commit is reused from `gold.jsonl`, so it is genuinely
+unseen. It has **not** been spot-checked by hand.
+
+Two of its `nl` questions were flagged by the leakage check and rewritten
+before commit:
+
+| id | leaked token | fix |
+|---|---|---|
+| `r2-nl-02` | `comma`, `quoted`, `separated` | target switched to `urldefragauth`; the `parse_list_header` docstring is saturated with the question's own vocabulary |
+| `f2-nl-01` | `outside` | the `send_from_directory` docstring also contains `folder` and `serve`, so the question avoids all three |
 
 <!--
 Template for an entry:

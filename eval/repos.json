@@ -26,6 +26,17 @@
       "total_commits_in_history": 8134,
       "py_files_at_commit": 1233,
       "history_span": "2018-12-05 to 2026-11-18"
+    },
+    {
+      "name": "hono",
+      "url": "https://github.com/honojs/hono.git",
+      "commit": "75ff8e3ea18485589816881c6278bc9783e56602",
+      "total_commits_in_history": 2949,
+      "py_files_at_commit": 0,
+      "ts_files_at_commit": 399,
+      "tsx_files_at_commit": 32,
+      "history_span": "2021-12-15 to 2026-11-19",
+      "added_for": "tree-sitter coverage - the Python repos exercise the ast chunker only"
     }
   ]
 }

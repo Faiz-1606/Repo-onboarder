@@ -98,13 +98,16 @@ def tokenize(text: str) -> set[str]:
     return {t for t in re.split(r"[^A-Za-z]+", spaced.lower()) if t}
 
 
-def load_gold() -> list[dict]:
-    path = EVAL_ROOT / "gold.jsonl"
+def load_gold(filename: str = "gold.jsonl") -> list[dict]:
+    path = EVAL_ROOT / filename
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def main() -> int:
-    gold = load_gold()
+    # Any gold file, so the second holdout gets the same three checks.
+    filename = _sys.argv[1] if len(_sys.argv) > 1 else "gold.jsonl"
+    gold = load_gold(filename)
+    print(f"gold file: {filename}")
     repos = sorted({row["repo"] for row in gold})
     commits = pinned_commits()
 

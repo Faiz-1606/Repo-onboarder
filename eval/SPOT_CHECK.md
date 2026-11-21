@@ -1,5 +1,8 @@
 # Gold-set spot check
 
+> **Verified 2026-11-21: all 15 labels confirmed correct by the repository
+> owner.** No corrections were needed. See `LABEL_CHANGES.md`.
+
 15 of 56 questions, stratified by type, seeded with `20261120` so the sample is reproducible. Regenerate with `python eval/generate_spot_check.py`.
 
 For each one: does the cited location actually answer the question? Tick the box if yes. If no, say what is wrong - that is a label error and belongs in `LABEL_CHANGES.md`.

@@ -22,4 +22,5 @@ clone_one() {
 clone_one requests https://github.com/psf/requests.git
 clone_one flask    https://github.com/pallets/flask.git
 clone_one fastapi  https://github.com/fastapi/fastapi.git
+clone_one hono     https://github.com/honojs/hono.git
 echo "ALL CLONES DONE"
