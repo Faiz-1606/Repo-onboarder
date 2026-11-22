@@ -235,10 +235,147 @@ size — lives in [`backend/config.py`](backend/config.py).
 pytest
 ```
 
-91 tests covering AST chunking, git history extraction (against a real git repo
+219 tests covering AST chunking, git history extraction (against a real git repo
 built in a fixture, not a mocked `subprocess`), query routing, vector search and
 payload filtering, answer synthesis with its fallbacks, and all four HTTP
 routes. The suite needs no model and no network connection.
+
+---
+
+## Retrieval evaluation
+
+`eval/` holds a retrieval evaluation against three pinned open-source Python
+repositories (`psf/requests`, `pallets/flask`, `fastapi/fastapi`) and a
+56-question hand-built gold set. **No LLM is called anywhere in it** — this
+measures retrieval only.
+
+### Rerunning it
+
+```bash
+bash eval/clone_corpus.sh
+```
+
+```bash
+python eval/validate_gold.py
+```
+
+```bash
+python eval/parity_check.py
+```
+
+```bash
+python eval/run_eval.py --config all --split all
+```
+
+```bash
+python eval/render_report.py --inject
+```
+
+`--config` takes `tfidf`, `dense`, `hybrid`, `expansion` or `all`; `--split`
+takes `dev`, `holdout` or `all`; `--repos` takes a comma-separated subset for a
+faster check. The clones and the chunk cache are gitignored — `eval/repos.json`
+records the pinned commits so the corpus is reproducible without vendoring
+three upstream repositories.
+
+Expect roughly an hour: indexing 7,669 code chunks through the embedding model
+at production settings (`EMBEDDING_BATCH_SIZE=8`, `EMBEDDING_THREADS=1`)
+dominates the runtime.
+
+### Headline result — 15-question holdout split
+
+| config | k | n | hit@1 | hit@5 | hit@10 | MRR |
+|---|---|---|---|---|---|---|
+| `tfidf` | 10 | 12 | 16.7% | 50.0% | 58.3% | 0.275 |
+| `dense` | 10 | 12 | 33.3% | 41.7% | 41.7% | 0.354 |
+| `hybrid` | 10 | 12 | 25.0% | 50.0% | 58.3% | 0.375 |
+| `dense-expansion-off` | 5 | 12 | 33.3% | 41.7% | 41.7% | 0.354 |
+| `dense-expansion-on` | 5 | 12 | 33.3% | 41.7% | 41.7% | 0.354 |
+
+With 12 answerable questions each one is worth 8.3 points of hit@k, so these
+gaps are one or two questions wide and **no config is distinguishable from
+another on holdout alone**. Dense's clear win on the development split (1 win /
+17 losses / 15 ties against TF-IDF) does not replicate here (4 / 3 / 5).
+
+Four findings do replicate across both splits, and they are the useful output:
+
+- **Plain-English behaviour questions fail.** Dense scores 0 of 6 on holdout
+  and 21.4% hit@5 on dev. Identifier and commit questions are close to solved;
+  the category a newcomer actually needs is the one that does not work.
+- **One-hop call-graph expansion contributes nothing** — 0 wins / 0 losses /
+  45 ties across both splits — while roughly doubling p50 latency, 120 ms to
+  287 ms.
+- **The `SCORE_THRESHOLD=0.6` floor never fires.** Every unanswerable question
+  in both splits scores above it (minimum 0.695). It was tuned on a 7-chunk
+  repository and does not generalise.
+- **Most of the index is not the library.** `SKIP_DIRECTORIES` does not exclude
+  `tests/`, `docs_src/` or `examples/`, which are 55.8%–88.4% of the chunks and
+  62.8% of what dense retrieves.
+
+`eval/REPORT.md` has the full tables, the failure analysis with worked
+examples, a data-backed answer to "why TF-IDF?", the limitations, and a
+prioritised list of what to change. `eval/SPOT_CHECK.md` is 15 gold labels laid
+out for a human to verify by hand — **done, 15/15 confirmed correct**.
+
+### Round two: what the eval changed
+
+Part 2 of the report fixes the two biggest problems and measures the fixes on a
+**second holdout of 28 questions, written and committed before any fix
+existed** (`eval/gold_holdout2.jsonl`). Its builder asserts that no question,
+span or commit is reused from the first gold set. It adds a fourth pinned repo,
+`honojs/hono`, so the tree-sitter path for TypeScript is exercised for the
+first time.
+
+```bash
+python eval/build_gold_holdout2.py && python eval/validate_gold.py gold_holdout2.jsonl
+```
+
+```bash
+python eval/run_fixes.py
+```
+
+Before and after on the fresh holdout (20 answerable questions):
+
+| config | hit@1 | hit@5 | hit@10 | MRR | p50 latency |
+|---|---|---|---|---|---|
+| baseline (as shipped before) | 55.0% | 65.0% | 70.0% | 0.583 | 206 ms |
+| **with index hygiene** | 55.0% | **70.0%** | **75.0%** | **0.604** | **151 ms** |
+
+The headline is not that table — the gains are one question wide — but the
+paired counts underneath it: **exclusion improved 17 questions and regressed
+zero** across 65 answerable questions on three splits. And the gain is entirely
+in plain-English questions, which is where the problem was: `nl` hit@5 roughly
+doubles on every split (dev 21.4% → 42.9%, holdout 0% → 16.7%, holdout2 12.5% →
+25.0%). Three quarters of plain-English questions still fail, so this is
+progress, not a solution.
+
+Three further results:
+
+- **Call-graph expansion contributes nothing to retrieval.** Across three
+  splits, across six configs, it added 278 chunks and **none contained a gold
+  span**. Now off by
+  default (`ENABLE_CALL_GRAPH_EXPANSION`), kept as a flag because this measures
+  finding the answer, not whether the extra context helps the model write one.
+- **The `SCORE_THRESHOLD=0.6` floor fires 0 times out of 84 questions**, on
+  fresh data including a repo it had never indexed. Replaced by
+  `ABSTAIN_STRATEGY`, which offers `identifier` (100% precision where it fires,
+  but it fires rarely — the default), `margin` (100% recall, but refuses 8 of
+  20 answerable questions) and `reranker` (75% precision at ~4 s/query).
+  **Abstention is still unsolved.**
+- **A cross-encoder reranker fits the 512 MB budget** (407 MB with both models)
+  but costs ~4 s per query, which rules it out on latency rather than memory.
+
+### Configuration added by the eval
+
+| Variable | Default | What it does |
+|---|---|---|
+| `EXCLUDE_NON_LIBRARY_CODE` | `1` | Drop `tests/`, `docs/`, `examples/`, `*.test.ts`, `test_*.py` etc. before indexing |
+| `NON_LIBRARY_SCORE_PENALTY` | `1.0` (off) | Alternative to exclusion: keep them indexed, multiply their score |
+| `ENABLE_CALL_GRAPH_EXPANSION` | `0` | One-hop expansion from the best code hit |
+| `ABSTAIN_STRATEGY` | `identifier` | `none` / `identifier` / `margin` / `reranker` |
+| `ABSTAIN_MARGIN_THRESHOLD` | `0.0782` | Fitted on dev only |
+| `ABSTAIN_RERANK_THRESHOLD` | `-9.4309` | Fitted on dev only |
+| `RERANK_MODEL` | `Xenova/ms-marco-MiniLM-L-6-v2` | Only loaded when `ABSTAIN_STRATEGY=reranker` |
+| `RERANK_TOP_N` | `20` | Shortlist depth; latency is linear in this |
 
 ---
 
@@ -253,7 +390,9 @@ Stated plainly, because each one is a deliberate trade rather than an oversight.
 | Only Python, JS and TS are parsed | Each language needs a grammar | A Go or Rust file is invisible to code retrieval. Commit history still covers it — git is language-agnostic. Adding a language is a parser plus one row in `LANGUAGE_BY_SUFFIX`. |
 | No PR or issue ingestion | Would need authenticated GitHub API calls with pagination | Design discussions that never reached a commit message aren't retrievable. |
 | Sessions live in memory | Simplest thing that works for a single-user demo | A restart loses every indexed repo, and the app can't run behind multiple workers. |
-| Regex query routing | Free, zero latency, right on common phrasings | Misroutes unusual wording containing none of the matched keywords. |
+| Regex query routing | Free, zero latency, right on common phrasings | Misroutes unusual wording containing none of the matched keywords. Measured at 39% accuracy on the eval gold set, though its only failure mode is over-predicting `both`, which costs a wasted search rather than the answer. |
+| Plain-English questions retrieve poorly | A behaviour question and a control-flow implementation are far apart in embedding space | 25% hit@5 on the fresh holdout even after index hygiene doubled it. The single largest open problem; see `eval/REPORT.md` Part 2. |
+| Abstention is unreliable | A bi-encoder score measures proximity, not relevance | The 0.6 floor never fires on a real repo. The replacements trade precision against recall and none is good; `ABSTAIN_STRATEGY` picks which way to fail. |
 | History extraction is O(n) subprocess calls | One `git show --stat` per commit, for simplicity | Slow on repositories with thousands of commits; capped at 500 by default. |
 
 ---

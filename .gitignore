@@ -21,3 +21,6 @@ frontend/dist/
 # OS
 .DS_Store
 Thumbs.db
+# Retrieval eval: upstream clones and derived caches are not ours to vendor
+eval/repos/
+eval/cache/

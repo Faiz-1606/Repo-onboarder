@@ -5,14 +5,19 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from backend.abstain import should_abstain
 from backend.config import (
     CODE_COLLECTION,
     COMMIT_COLLECTION,
     DEFAULT_TOP_K,
+    DOWNRANK_FETCH_MULTIPLIER,
+    ENABLE_CALL_GRAPH_EXPANSION,
     MAX_CALL_EXPANSIONS,
+    NON_LIBRARY_SCORE_PENALTY,
 )
 from backend.models import Route
 from backend.vectorstore import RepoVectorStore, SearchHit
+from chunkers.repo import is_non_library_path
 
 
 WHY_PATTERNS = re.compile(
@@ -47,6 +52,41 @@ def classify_query(question: str) -> Route:
     if wants_where and not wants_why:
         return "code"
     return "both"
+
+
+def search_code(
+    store: RepoVectorStore,
+    question: str,
+    top_k: int = DEFAULT_TOP_K,
+    penalty: float = NON_LIBRARY_SCORE_PENALTY,
+) -> list[SearchHit]:
+    """Search the code collection, optionally down-ranking non-library chunks.
+
+    With `penalty` at 1.0 this is exactly `store.search` - the default, because
+    excluding these files at index time turned out to work better than
+    down-ranking them at query time (see eval/REPORT.md).
+
+    Below 1.0 it over-fetches first. A penalty applied to an already-truncated
+    list could only reorder what survived the cutoff; it could never promote
+    library code that started below it, which is the whole point.
+    """
+    if penalty >= 1.0:
+        return store.search(CODE_COLLECTION, question, top_k=top_k)
+
+    deep = store.search(
+        CODE_COLLECTION, question, top_k=top_k * DOWNRANK_FETCH_MULTIPLIER
+    )
+    rescored = [
+        SearchHit(
+            score=hit.score * penalty
+            if is_non_library_path(hit.payload.get("file_path", ""))
+            else hit.score,
+            payload=hit.payload,
+        )
+        for hit in deep
+    ]
+    rescored.sort(key=lambda hit: hit.score, reverse=True)
+    return rescored[:top_k]
 
 
 def expand_via_calls(
@@ -159,12 +199,34 @@ def retrieve_context(
     commit_hits: list[SearchHit] = []
 
     if route in ("code", "both"):
-        code_hits = store.search(CODE_COLLECTION, question, top_k=top_k)
-       
-        code_hits = code_hits + expand_via_calls(store, code_hits)
+        code_hits = search_code(store, question, top_k=top_k)
+
+        # Off by default: measured across 65 answerable questions on three
+        # splits, expansion added 64 chunks and not one contained the gold span.
+        if ENABLE_CALL_GRAPH_EXPANSION:
+            code_hits = code_hits + expand_via_calls(store, code_hits)
 
     if route in ("commits", "both"):
         commit_hits = store.search(COMMIT_COLLECTION, question, top_k=top_k)
+
+    # Whether to answer at all. Decided after retrieving, because every rule is
+    # a function of what came back. The hits are discarded rather than never
+    # fetched, which costs one search but keeps the decision in one place.
+    primary = code_hits if (
+        code_hits and (not commit_hits or code_hits[0].score >= commit_hits[0].score)
+    ) else commit_hits
+    if should_abstain(
+        question=question,
+        scores=[hit.score for hit in primary],
+        store=store,
+        searched_code=route in ("code", "both"),
+    ):
+        return RetrievalResult(
+            route=route,
+            context=format_context_for_llm([], []),
+            code_hits=0,
+            commit_hits=0,
+        )
 
     return RetrievalResult(
         route=route,
