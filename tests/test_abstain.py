@@ -201,3 +201,46 @@ def test_an_unknown_strategy_answers_rather_than_muting_everything():
     assert should_abstain(
         question="anything", scores=[0.81, 0.80], strategy="typo"
     ) is False
+
+
+# --- the identifier rule has no standing on a history-only question -------
+
+
+def test_identifier_rule_is_skipped_when_code_was_not_searched():
+    """A "why was X removed" question names a symbol that is *supposed* to be
+    absent from the code index - the commit being asked about removed it.
+
+    Abstaining there would suppress the one commit that answers the question,
+    so the rule only applies when the code collection was actually searched.
+    """
+    store = FakeStore(known=set())
+
+    assert should_abstain(
+        question="Why was parse_header removed?",
+        scores=[0.9, 0.5],
+        store=store,
+        strategy="identifier",
+        searched_code=False,
+    ) is False
+    assert store.queried == [], "the code index should not even be consulted"
+
+
+def test_identifier_rule_still_applies_when_code_was_searched():
+    store = FakeStore(known=set())
+
+    assert should_abstain(
+        question="What does parse_header do?",
+        scores=[0.9, 0.5],
+        store=store,
+        strategy="identifier",
+        searched_code=True,
+    ) is True
+
+
+def test_searched_code_does_not_gate_the_other_rules():
+    # The margin rule is about score shape, not about symbols, so a
+    # history-only question must still be able to abstain on it.
+    assert should_abstain(
+        question="why did it change", scores=[0.81, 0.80],
+        strategy="margin", searched_code=False,
+    ) is True

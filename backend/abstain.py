@@ -123,16 +123,27 @@ def should_abstain(
     store=None,
     best_rerank_logit: float | None = None,
     strategy: str = ABSTAIN_STRATEGY,
+    searched_code: bool = True,
 ) -> bool:
     """Apply the configured strategy. Unknown names answer rather than abstain.
 
     Failing toward answering is deliberate: a misconfigured strategy name
     should degrade to the old behaviour, not silently mute the whole system.
+
+    `searched_code` guards the identifier rule, which asks the *code* index
+    whether a symbol exists. On a history-only question that test is not just
+    uninformative, it is backwards: "why was parse_header removed" names a
+    symbol that is absent from the code index precisely because the commit
+    being asked about removed it. Abstaining there would suppress the one
+    commit that answers the question. So the rule has no standing when the
+    code collection was not searched.
     """
     if strategy == "margin":
         return margin_abstains(scores)
     if strategy == "reranker":
         return rerank_abstains(best_rerank_logit)
     if strategy == "identifier":
-        return store is not None and identifier_abstains(question, store)
+        if not searched_code or store is None:
+            return False
+        return identifier_abstains(question, store)
     return False

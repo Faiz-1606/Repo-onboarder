@@ -31,7 +31,16 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
 import re
 import sys
 
-from backend.config import CODE_COLLECTION, COMMIT_COLLECTION, DEFAULT_TOP_K
+from dataclasses import replace
+
+from backend import retrieve as retrieve_module
+from backend.config import (
+    CODE_COLLECTION,
+    COMMIT_COLLECTION,
+    DEFAULT_TOP_K,
+    ENABLE_CALL_GRAPH_EXPANSION,
+    EXCLUDE_NON_LIBRARY_CODE,
+)
 from backend.retrieve import retrieve_context
 from backend.vectorstore import RepoVectorStore, default_embedder
 from eval.corpus import load_corpus, pinned_commits
@@ -80,9 +89,22 @@ def identities_from_results(results) -> tuple[list[str], list[str]]:
 def main() -> int:
     repo = "requests"
     commit = pinned_commits()[repo]
-    corpus = load_corpus(repo, commit)
+
+    # Track production rather than a snapshot of it. Part 2 changed three
+    # defaults, and this check is worthless if it keeps asserting the old ones:
+    # index hygiene is on, call-graph expansion is off, and retrieve_context now
+    # has an abstention gate. The gate is neutralised for the comparison because
+    # the eval retrieve() has no equivalent - what is checked here is that the
+    # two RETRIEVAL paths agree, which is what licensed moving the relevance
+    # floor out of the vector store.
+    corpus = load_corpus(repo, commit, exclude_non_library=EXCLUDE_NON_LIBRARY_CODE)
+    config = replace(PRODUCTION, expansion=ENABLE_CALL_GRAPH_EXPANSION)
+    retrieve_module.should_abstain = lambda **_kwargs: False
+
     print(f"corpus: {repo}@{commit[:12]}  "
-          f"{corpus.code_chunk_count} code chunks, {corpus.commit_chunk_count} commits\n")
+          f"{corpus.code_chunk_count} code chunks, {corpus.commit_chunk_count} commits")
+    print(f"production flags: exclude_non_library={EXCLUDE_NON_LIBRARY_CODE}, "
+          f"expansion={ENABLE_CALL_GRAPH_EXPANSION}, abstention neutralised\n")
 
     # Production path: the floor lives inside the embedder, as the app ships it.
     production_store = RepoVectorStore(
@@ -95,12 +117,12 @@ def main() -> int:
     production_store.index(COMMIT_COLLECTION, corpus.commit_texts, corpus.commit_payloads)
 
     # Eval path: no floor in the store; applied after the search.
-    index = RepoIndex(corpus, PRODUCTION.stores_needed())
+    index = RepoIndex(corpus, config.stores_needed())
 
     failures = 0
     for query in QUERIES:
         old = retrieve_context(production_store, query, top_k=DEFAULT_TOP_K)
-        new = retrieve(query, k=DEFAULT_TOP_K, config=PRODUCTION, index=index)
+        new = retrieve(query, k=DEFAULT_TOP_K, config=config, index=index)
 
         old_code, old_commits = identities_from_context(old.context)
         new_code, new_commits = identities_from_results(new)

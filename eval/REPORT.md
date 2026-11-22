@@ -1416,7 +1416,28 @@ constraint that ruled it out is latency, not memory. `bge-reranker-base` (1.04
 GB) was never a candidate and was not tested.
 
 Exclusion has no runtime memory cost at all; it reduces the stored index
-instead, which is what makes the latency fall.
+instead, which is what makes the latency fall. `margin` and `identifier` add
+**no memory either** - the margin rule reads scores already in hand, and the
+identifier rule reuses the exact-name payload filter the index already
+supports. Only `reranker` loads a second model.
+
+### What the latency table does and does not include
+
+An important caveat on the numbers above: they are **retrieval only and do not
+include the abstention decision**, because the harness computes the abstention
+features separately from the timed `retrieve()` call. For `margin` that is
+honest by construction - it is arithmetic on scores already returned, so its
+cost is unmeasurably small. The other two do cost something:
+
+| rule | added per-query cost |
+|---|---|
+| `margin` | none measurable - arithmetic on the returned scores |
+| `identifier` | one filtered lookup per identifier-shaped token in the question. Across the 84 gold questions, **27% name one** (23 lookups over 84 questions, 0.27 mean). The other 61 cost nothing: no candidates means no lookups. Each lookup embeds a short name, so roughly +40 ms when it fires. |
+| `reranker` | the ~3.9 s already visible in the `exclude+rerank` row |
+
+So the shipped configuration - exclusion plus `identifier` - costs about
+151 ms at p50 and about 190 ms on the ~27% of questions that trigger a lookup,
+against the baseline's 206 ms. **It is still faster than what it replaces.**
 
 ## 17. Honesty notes on these measurements
 
@@ -1447,6 +1468,28 @@ instead, which is what makes the latency fall.
 5. **Thresholds were fitted on dev for all three rules**, then applied
    unchanged to both holdouts. Nothing in this part was selected on holdout2.
 
+7. **I nearly reported a tooling failure as a real one.** The first re-run of
+   `parity_check.py` after these changes reported `PARITY FAILED on 4/10`. It
+   was not a behaviour regression: the script that was supposed to update the
+   check had died on an `AssertionError` I did not see, because I read the
+   parity log and not the patch's own output. So an un-updated check compared
+   the *new* production path (expansion off, library-only index) against the
+   *old* eval config (expansion on, full index) and correctly reported that two
+   deliberately different configurations differ. The giveaway was in the diff
+   all along - every failing case had the eval path returning strictly *more*
+   results, and those extras were expansion chunks. The lesson, applied: assert
+   on every single replacement in a patch script, not just the first one.
+
+8. **One defect was found by reasoning about the wiring, not by the eval.** The
+   identifier rule asks the *code* index whether a symbol exists. On a
+   history-only question that test is backwards: "why was `parse_header`
+   removed" names a symbol that is absent from the code index precisely because
+   the commit being asked about removed it, so the rule would have abstained and
+   suppressed the one commit that answers it. No gold question exercised this -
+   the rule fired 3 times, all on code questions - so the eval would never have
+   caught it. `should_abstain` now takes `searched_code` and the rule has no
+   standing when the code collection was not searched.
+
 6. **hono is one TypeScript repository.** It establishes that the tree-sitter
    path produces usable chunks and that such a repo can be retrieved against at
    all. It does not establish anything general about JS/TS retrieval quality,
@@ -1462,6 +1505,11 @@ instead, which is what makes the latency fall.
 | `ABSTAIN_STRATEGY` | n/a (bare 0.6 floor) | **`identifier`** | the floor fires 0/84 times; `identifier` is 1.00 precision where it fires |
 | `RERANK_MODEL` / `RERANK_TOP_N` | did not exist | available, unused by default | fits memory (407 MB) but costs ~4 s/query |
 | `SCORE_THRESHOLD` (0.6 floor) | 0.6 | unchanged | kept because it is harmless and does help a tiny repo; it simply never fires on a real one |
+
+One further change with no number behind it, because it was found by reading
+the wiring rather than by measurement: `should_abstain` now takes
+`searched_code`, and the identifier rule is skipped on a history-only question.
+See honesty note 8.
 
 The floor is deliberately *not* removed. It fires on nothing in a repository of
 hundreds or thousands of chunks, but it did work on the 7-chunk repository it

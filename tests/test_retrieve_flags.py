@@ -89,8 +89,10 @@ def test_abstention_is_given_the_scores_of_the_best_collection(
     """
     seen = {}
 
-    def spy(*, question, scores, store=None, best_rerank_logit=None):
+    def spy(*, question, scores, store=None, best_rerank_logit=None,
+            searched_code=True):
         seen["scores"] = scores
+        seen["searched_code"] = searched_code
         return False
 
     monkeypatch.setattr(retrieve_module, "should_abstain", spy)
@@ -121,3 +123,38 @@ def test_abstain_strategy_defaults_to_the_precise_rule():
 def test_fitted_thresholds_are_present(name):
     # Fitted on dev only. Pinned so a future edit has to be deliberate.
     assert isinstance(getattr(config, name), float)
+
+
+def test_a_commits_only_question_reports_that_code_was_not_searched(
+    indexed_store, monkeypatch
+):
+    """The identifier rule must know the code index was never consulted.
+
+    Otherwise "why was X removed" abstains on the grounds that X is missing
+    from the code - which is exactly what the question is about.
+    """
+    seen = {}
+
+    def spy(*, question, scores, store=None, best_rerank_logit=None,
+            searched_code=True):
+        seen["searched_code"] = searched_code
+        return False
+
+    monkeypatch.setattr(retrieve_module, "should_abstain", spy)
+    retrieve_context(indexed_store, "why did we switch hashing")  # -> commits
+
+    assert seen["searched_code"] is False
+
+
+def test_a_code_question_reports_that_code_was_searched(indexed_store, monkeypatch):
+    seen = {}
+
+    def spy(*, question, scores, store=None, best_rerank_logit=None,
+            searched_code=True):
+        seen["searched_code"] = searched_code
+        return False
+
+    monkeypatch.setattr(retrieve_module, "should_abstain", spy)
+    retrieve_context(indexed_store, "where is login handled")  # -> code
+
+    assert seen["searched_code"] is True

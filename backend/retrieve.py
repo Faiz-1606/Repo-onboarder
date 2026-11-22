@@ -219,6 +219,7 @@ def retrieve_context(
         question=question,
         scores=[hit.score for hit in primary],
         store=store,
+        searched_code=route in ("code", "both"),
     ):
         return RetrievalResult(
             route=route,
