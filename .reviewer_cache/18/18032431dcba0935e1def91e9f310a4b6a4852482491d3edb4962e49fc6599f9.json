@@ -1,0 +1,1 @@
+{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "{\"plan\": [{\"unit\": \"src/auth.py::get_user_name\", \"checks\": [\"correctness\"], \"skip_reason\": \"\"}]}", "prompt_tokens": 258, "completion_tokens": 30, "latency_s": 3.199, "system_sha": "e91f3a1f829ac353", "user_sha": "4fdda371bb26aff3"}

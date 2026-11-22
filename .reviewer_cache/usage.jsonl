@@ -1,0 +1,4 @@
+{"ts": 1795337676.687, "agent": "single", "model": "qwen2.5-coder:3b", "cached": false, "prompt_tokens": 263, "completion_tokens": 82, "latency_s": 4.084, "attempts": 1, "error": "", "cache_key": "e2f9ff96daf5e0d4"}
+{"ts": 1795337679.894, "agent": "planner", "model": "qwen2.5-coder:3b", "cached": false, "prompt_tokens": 258, "completion_tokens": 30, "latency_s": 3.199, "attempts": 1, "error": "", "cache_key": "18032431dcba0935"}
+{"ts": 1795337683.83, "agent": "correctness", "model": "qwen2.5-coder:3b", "cached": false, "prompt_tokens": 332, "completion_tokens": 68, "latency_s": 3.933, "attempts": 1, "error": "", "cache_key": "345f01adfa9b9ebe"}
+{"ts": 1795337687.289, "agent": "critic", "model": "qwen2.5-coder:3b", "cached": false, "prompt_tokens": 248, "completion_tokens": 50, "latency_s": 3.456, "attempts": 1, "error": "", "cache_key": "18aa2ae4b6955346"}
