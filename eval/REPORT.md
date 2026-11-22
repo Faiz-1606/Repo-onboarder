@@ -1480,6 +1480,11 @@ against the baseline's 206 ms. **It is still faster than what it replaces.**
    results, and those extras were expansion chunks. The lesson, applied: assert
    on every single replacement in a patch script, not just the first one.
 
+   With the check corrected to track the current defaults, it reports
+   **PARITY OK - all 10 queries identical between paths** across all three
+   routes, on the 320-chunk library-only index with expansion off. The eval
+   measures what production actually does.
+
 8. **One defect was found by reasoning about the wiring, not by the eval.** The
    identifier rule asks the *code* index whether a symbol exists. On a
    history-only question that test is backwards: "why was `parse_header`
