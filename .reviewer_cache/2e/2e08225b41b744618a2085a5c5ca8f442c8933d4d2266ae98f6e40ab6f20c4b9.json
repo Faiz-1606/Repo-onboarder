@@ -1,0 +1,1 @@
+{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "```json\n{\n  \"match\": false,\n  \"why\": \"The comment does not describe a defect related to swapping arguments to `isinstance`.\"\n}\n```", "prompt_tokens": 271, "completion_tokens": 35, "latency_s": 3.153, "system_sha": "42eec82e312822cf", "user_sha": "67b34a11f7a75e5b"}

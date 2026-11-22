@@ -1,0 +1,1 @@
+{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "```json\n{\"match\": false, \"why\": \"The comment does not describe the swapped arguments bug. It mentions a boundary issue instead.\"}\n```", "prompt_tokens": 203, "completion_tokens": 32, "latency_s": 3.157, "system_sha": "91d244db8e027322", "user_sha": "59a1902f201441b4"}

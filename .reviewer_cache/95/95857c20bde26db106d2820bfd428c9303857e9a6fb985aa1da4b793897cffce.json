@@ -1,0 +1,1 @@
+{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "```json\n{\n  \"plan\": [\n    {\n      \"unit\": \"src/requests/utils.py::should_bypass_proxies\",\n      \"checks\": [\"correctness\"],\n      \"skip_reason\": \"\"\n    }\n  ]\n}\n```", "prompt_tokens": 576, "completion_tokens": 49, "latency_s": 3.635, "system_sha": "e91f3a1f829ac353", "user_sha": "4b53d9abb93e6d16"}

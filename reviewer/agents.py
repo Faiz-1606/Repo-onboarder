@@ -1,19 +1,20 @@
 """The agents. Each is one LLM call with its own system prompt and JSON schema.
 
-Design notes that matter for the eval:
+Design notes that matter for the eval, several learned the hard way on dev:
 
-* Prompts are short and concrete. A 3B model follows three rules and ignores
-  ten, so each specialist is told what to look for, what not to look for, and
-  what shape to answer in - nothing else.
-* Every specialist is told to report the line number from the head listing it
-  was shown. Matching against a gold range depends on that, and a model asked
-  for "the line" without being told which numbering will cheerfully invent one.
-* Each specialist is given a short list of defect kinds. That is not to make
-  the eval easy - the seeded bug types come from the brief, and a reviewer told
-  to look for "bugs" in the abstract finds style nits instead.
-* The single-agent baseline gets the *same* context and the *same* schema, so
-  the comparison is between one call and several, not between two different
-  amounts of information.
+* **Lines are numbered in the listing and the prompts insist on using them.**
+  Without it the model described defects correctly then attached them to a line
+  six or seven off, which no tolerance can bridge: 0 of 5 located became 2 of 6
+  from numbering alone.
+* **Every changed line, not the biggest change.** A small model stops after the
+  largest edit in a diff, and a seeded bug is usually not the largest edit.
+* **The critic selects, it does not rewrite.** It returns indices and the final
+  comments are reassembled from the originals. When it was allowed to emit
+  comments itself it paraphrased them into the specialists' own question
+  vocabulary, turning a correct diagnosis of swapped arguments into "deleted a
+  guard" and destroying the finding.
+* **The single-agent baseline gets the same context, schema and improvements**,
+  so the comparison is one call versus several and not two different prompts.
 """
 
 from __future__ import annotations
@@ -21,11 +22,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from reviewer.config import MAX_COMMENTS_PER_PR
-from reviewer.context import UnitContext, render_context
+from reviewer.context import UnitContext, numbered_source, render_context
 from reviewer.llm import LLMClient, UsageTally
 from reviewer.schema import (
     PlannerDecision,
     ReviewComment,
+    extract_json_object,
     parse_comments,
     parse_plan,
 )
@@ -33,38 +35,58 @@ from reviewer.schema import (
 COMMENT_SCHEMA = (
     '{"comments": [{"file": "<path>", "line": <int>, '
     '"severity": "high"|"medium"|"low", '
-    '"problem": "<one sentence>", "evidence": "<the code or context that shows it>"}]}'
+    '"problem": "<one sentence naming the defect and what it breaks>", '
+    '"evidence": "<the code or context that shows it>"}]}'
 )
 
 _LINE_RULE = (
-    "Use the head line numbers shown in the listing. If you cannot point at a "
-    "specific line, do not report the issue. Report nothing rather than guessing."
+    "Every line of the code is prefixed with its real line number. ALWAYS "
+    "report the number shown at the start of the offending line. Never guess or "
+    "recompute a line number. If you cannot point at a specific numbered line, "
+    "report nothing rather than guessing."
 )
 
-PLANNER_SYSTEM = f"""You plan a code review. For each changed unit, choose which checks are worth running.
+_EVERY_LINE_RULE = (
+    "The diff may contain SEVERAL separate changes. Examine EVERY line marked "
+    "CHANGED and report EVERY defect you find. Do not stop after the first or "
+    "largest change."
+)
+
+_DEFECT_QUESTIONS = """- did this edit delete a guard, null check or validation that used to run?
+- did it move a boundary, index, slice or range by one?
+- did it flip a comparison so the condition now means the opposite?
+- did it substitute a different variable than the one intended?
+- did it reorder or swap the arguments passed to a call?
+- did it remove or silence error handling?
+- did it drop a parameter that callers still pass?"""
+
+PLANNER_SYSTEM = """You plan a code review. For each changed unit, choose which checks are worth running.
 
 Checks:
-- "correctness": the logic may be wrong (bad condition, off-by-one, missing null check, wrong variable or operator, removed error handling).
+- "correctness": the logic may be wrong (deleted check, off-by-one, flipped comparison, wrong variable, swapped arguments, removed error handling).
 - "impact": the signature, return type or behaviour changed, so callers may break.
 - "tests": behaviour changed and the tests may not cover it.
 
 Skip a unit entirely (empty checks) only if the change is cosmetic: a comment, a
 docstring, a rename with no behaviour change, formatting, or an import reorder.
+When in doubt, include the check rather than skipping it.
 
 Reply with ONLY JSON:
-{{"plan": [{{"unit": "<unit id exactly as given>", "checks": ["correctness"], "skip_reason": ""}}]}}"""
+{"plan": [{"unit": "<unit id exactly as given>", "checks": ["correctness"], "skip_reason": ""}]}"""
 
 CORRECTNESS_SYSTEM = f"""You review one changed function for logic defects.
 
-Look only for:
-- a missing None/null/empty check on something that is then used
-- an off-by-one or wrong boundary in an index, slice or range
-- a wrong comparison operator (< for <=, == for !=, reversed order)
-- a wrong variable used (a similarly named one, or a stale one)
-- swapped or reordered arguments at a call site
-- removed or swallowed error handling
+{_EVERY_LINE_RULE}
 
-Do not report style, naming, typing, performance, or missing documentation.
+For each CHANGED line, ask these questions and answer only about that line:
+{_DEFECT_QUESTIONS}
+
+Report a comment only when the answer is yes for a specific changed line, and
+name the consequence. Quote the actual expression you object to in the evidence,
+so the defect is identifiable from the comment alone.
+
+Do not report style, naming, typing, performance, or missing documentation. Do
+not report that something "could" be a problem without naming what breaks.
 {_LINE_RULE}
 
 Reply with ONLY JSON:
@@ -77,8 +99,9 @@ caller shown to you would actually break or misbehave: the parameter list
 changed, a parameter's meaning changed, the return type or shape changed, or an
 exception is now raised or no longer raised.
 
-If the CALLERS section says none were found, you cannot show impact: report
-nothing. Do not speculate about callers you were not shown.
+Name the caller you mean and what it passes. If the CALLERS section says none
+were found, you cannot show impact: report nothing. Do not speculate about
+callers you were not shown.
 {_LINE_RULE}
 
 Reply with ONLY JSON:
@@ -98,31 +121,36 @@ cosmetic change.
 Reply with ONLY JSON:
 {COMMENT_SCHEMA}"""
 
-CRITIC_SYSTEM = f"""You are the editor of a code review. You do not find new issues.
+CRITIC_SYSTEM = f"""You are the editor of a code review. You do not find new issues and you do not reword them.
 
-Given candidate comments, produce the final list:
-1. Drop any comment whose evidence does not point at something concrete in the
-   code or context provided. Vague concerns are not review comments.
-2. Merge duplicates - comments about the same defect on the same or adjacent
-   lines become one, keeping the clearest wording and the highest severity.
-3. Drop anything that is style, naming, formatting or documentation only.
-4. Rank by severity, most serious first.
-5. Keep at most {MAX_COMMENTS_PER_PR} comments.
+You are given numbered candidate comments. Decide which to KEEP, listed in
+order of severity, most serious first.
 
-Keep the file and line of the comment you kept. Do not invent new comments.
+Drop a comment if:
+- its evidence does not point at something concrete in the code shown
+- it duplicates another comment about the same defect on the same or an
+  adjacent line - keep whichever states the defect more precisely
+- it is about style, naming, formatting or documentation only
+
+Keep at most {MAX_COMMENTS_PER_PR}. Refer to comments ONLY by their number.
+Do not restate, summarise or reword them.
 
 Reply with ONLY JSON:
-{COMMENT_SCHEMA}"""
+{{"keep": [<numbers, best first>], "dropped_reason": "<short note>"}}"""
 
 SINGLE_SYSTEM = f"""You review a pull request diff and report real defects.
 
-Look for logic defects (missing None/null checks, off-by-one and wrong
-boundaries, wrong comparison operators, wrong variable used, swapped arguments,
-removed error handling), changes that break callers (signature, return type or
-behaviour), and changed behaviour with no test coverage.
+{_EVERY_LINE_RULE}
 
+For each CHANGED line, ask:
+{_DEFECT_QUESTIONS}
+
+Also consider whether the change breaks a caller shown to you, and whether
+changed behaviour has no test covering it.
+
+Report a comment only when the answer is yes for a specific changed line, and
+name the consequence. Quote the actual expression you object to in the evidence.
 Do not report style, naming, typing, performance, or missing documentation.
-Drop anything you cannot back with the code or context shown.
 {_LINE_RULE}
 Keep at most {MAX_COMMENTS_PER_PR} comments, most serious first.
 
@@ -141,6 +169,33 @@ class AgentRun:
     json_ok: bool = True
     error: str = ""
     prompt_chars: int = 0
+
+
+def deterministic_critic(
+    candidates: list[ReviewComment],
+    cap: int = MAX_COMMENTS_PER_PR,
+) -> list[ReviewComment]:
+    """Dedupe, rank and cap without a model call.
+
+    Two jobs. It is config D's triage, so D is "multi-agent minus the critic
+    *agent*" rather than "minus any deduplication at all" - without it D would
+    look worse purely because one defect found by two specialists counts twice.
+    It is also the fallback when the critic returns nothing usable, so a
+    malformed critic response cannot discard an entire review.
+    """
+    order = {"high": 0, "medium": 1, "low": 2}
+    merged: dict[tuple[str, int], ReviewComment] = {}
+    for comment in sorted(candidates, key=lambda c: order.get(c.severity, 3)):
+        # Adjacent lines in one file are treated as the same defect.
+        key = (comment.file, comment.line // 3)
+        if key not in merged:
+            merged[key] = comment
+        else:
+            kept = merged[key]
+            if comment.author not in kept.merged_from:
+                kept.merged_from.append(comment.author)
+    ranked = sorted(merged.values(), key=lambda c: order.get(c.severity, 3))
+    return ranked[:cap]
 
 
 def _unit_block(context: UnitContext, include_callers: bool, diff_text: str) -> str:
@@ -216,26 +271,55 @@ def run_critic(
     candidates: list[ReviewComment],
     tally: UsageTally,
 ) -> AgentRun:
-    """Deduplicate, drop unevidenced comments, rank and cap."""
+    """Deduplicate, drop unevidenced comments, rank and cap - by SELECTION.
+
+    The critic returns indices and the final comments are reassembled here from
+    the originals. An earlier version let it emit the comments itself and it
+    paraphrased them into the specialists' question vocabulary: a specialist
+    that had correctly identified `isinstance(basestring, data)` as swapped
+    arguments came back as "deleted a guard". The finding was right and the
+    rewording destroyed it. Letting a small model choose is fine; letting it
+    rewrite content it was only asked to triage is not.
+    """
     if not candidates:
         return AgentRun(agent="critic")
 
     listing = "\n".join(
-        f'{i + 1}. file={c.file} line={c.line} severity={c.severity} '
-        f'author={c.author}\n   problem: {c.problem}\n   evidence: {c.evidence[:300]}'
+        f"{i + 1}. file={c.file} line={c.line} severity={c.severity} "
+        f"author={c.author}\n   problem: {c.problem}\n   evidence: {c.evidence[:300]}"
         for i, c in enumerate(candidates)
     )
     user = f"Candidate comments ({len(candidates)}):\n\n{listing}"
     result = client.complete(CRITIC_SYSTEM, user, agent="critic")
     tally.add("critic", result)
 
-    outcome = parse_comments(result.text, author="critic")
+    payload = extract_json_object(result.text) or {}
+    raw_keep = payload.get("keep", [])
+    if not isinstance(raw_keep, list):
+        raw_keep = []
+
+    kept: list[ReviewComment] = []
+    seen: set[int] = set()
+    for item in raw_keep:
+        try:
+            index = int(str(item).strip()) - 1
+        except (TypeError, ValueError):
+            continue
+        if 0 <= index < len(candidates) and index not in seen:
+            seen.add(index)
+            kept.append(candidates[index])
+
+    error = result.error
+    if not kept:
+        kept = deterministic_critic(candidates)
+        error = error or "critic returned no usable selection; used deterministic triage"
+
     return AgentRun(
         agent="critic",
-        comments=outcome.comments,
-        dropped=outcome.dropped,
-        json_ok=outcome.raw_was_json,
-        error=result.error or outcome.error,
+        comments=kept[:MAX_COMMENTS_PER_PR],
+        dropped=max(0, len(candidates) - len(kept)),
+        json_ok=bool(payload),
+        error=error,
         prompt_chars=len(user),
     )
 
@@ -250,9 +334,9 @@ def run_single(
 ) -> AgentRun:
     """The baseline: one call, same schema, same context.
 
-    `include_context=False` is config A - diff only. It is the honest floor:
-    if the repo index adds nothing, config A matches config B and the index is
-    not earning its place in this feature.
+    `include_context=False` is config A - diff only. It is the honest floor: if
+    the repo index adds nothing, config A matches config B and the index is not
+    earning its place in this feature.
     """
     blocks = []
     for context in contexts:
@@ -261,8 +345,14 @@ def run_single(
         if include_context:
             blocks.append(_unit_block(context, include_callers, diff_text))
         else:
+            # Diff only, but still numbered. Withholding line numbers from the
+            # baseline would handicap it on line attribution, which has nothing
+            # to do with repo context and would confound the comparison.
             blocks.append(
                 f"File: {unit.file}\n"
+                "Every line below is prefixed with its real line number. Lines "
+                "the diff changed are marked CHANGED.\n\n"
+                f"```\n{numbered_source(unit)}\n```\n\n"
                 f"DIFF HUNK(S):\n```\n{diff_text}\n```"
             )
     user = "Review this pull request.\n\n" + "\n\n---\n\n".join(blocks)
@@ -278,29 +368,3 @@ def run_single(
         error=result.error or outcome.error,
         prompt_chars=len(user),
     )
-
-
-def deterministic_critic(
-    candidates: list[ReviewComment],
-    cap: int = MAX_COMMENTS_PER_PR,
-) -> list[ReviewComment]:
-    """Dedupe/rank/cap without a model call.
-
-    Used when the critic agent is disabled (config D) so that config D is
-    "multi-agent minus the critic *agent*" rather than "multi-agent minus any
-    deduplication at all". Without this, D would look worse purely because the
-    same defect found by two specialists counts twice, which measures nothing.
-    """
-    order = {"high": 0, "medium": 1, "low": 2}
-    merged: dict[tuple[str, int], ReviewComment] = {}
-    for comment in sorted(candidates, key=lambda c: order.get(c.severity, 3)):
-        # Adjacent lines about the same file are treated as the same defect.
-        key = (comment.file, comment.line // 3)
-        if key not in merged:
-            merged[key] = comment
-        else:
-            kept = merged[key]
-            if comment.author not in kept.merged_from:
-                kept.merged_from.append(comment.author)
-    ranked = sorted(merged.values(), key=lambda c: order.get(c.severity, 3))
-    return ranked[:cap]

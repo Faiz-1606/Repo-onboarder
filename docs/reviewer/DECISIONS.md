@@ -116,3 +116,61 @@ sampling noise between runs.
 invalidates, but a *model* change also invalidates (the model name is in the
 key). That is deliberate; silently serving a different model's answer from
 cache would be worse than re-paying for the call.
+
+---
+
+## D6. The reviewer's index uses TF-IDF, not the dense backend
+
+**Decision:** build the reviewer's `code_chunks` and `test_chunks` collections
+with `TfidfEmbedder`, even though the Q&A path now defaults to dense.
+
+**Why it is sound rather than lazy:** look at what the reviewer actually asks
+the index for.
+
+| lookup | query | what decides the result |
+|---|---|---|
+| callers | `calls` array contains the unit name | the payload filter |
+| callees | `name` equals the callee name | the payload filter |
+| tests (primary) | test `calls` array contains the unit name | the payload filter |
+| tests (fallback) | semantic search for the unit name | the vectors |
+
+Three of the four are exact-name payload filters, where the vector only orders
+results that the filter already restricted to the right answer. Only the test
+fallback is genuinely semantic, and it is the weaker of the two test lookups by
+construction - the primary one is evidence that a test calls the unit, the
+fallback is a hint that a test mentions it.
+
+**What it buys:** the retrieval eval measured dense indexing of these repos at
+roughly 2 chunks/second, which is hours for four repos. TF-IDF is seconds. That
+difference is what makes it possible to rebuild the index as part of the eval
+run rather than treating it as a fixed cost.
+
+**The honest caveat:** if the test *fallback* turns out to be carrying the
+`tests` agent, this choice would be understating that agent. The eval reports
+how often tests were found at all, which is what would reveal it.
+
+---
+
+## D7. A filtered lookup still needs a non-empty query vector
+
+**Found by a test, not by reasoning.** `RepoVectorStore.search` bails at
+`if not any(vector): return []` before the payload filter is consulted. With
+TF-IDF that fires whenever no query token is in the corpus vocabulary, so a
+filter that *would* have matched returns nothing.
+
+**Why it is benign here, and how that was checked.** The `calls` array is
+derived from the source by the chunker, so a chunk that calls `foo`
+necessarily contains the token `foo`. The vocabulary is fitted over every
+chunk, so any name reachable through a `calls` filter is in it. The failure can
+only occur for a name that appears nowhere in the corpus - in which case there
+is genuinely nothing to find.
+
+The test fixture that exposed this declared `calls=["hash_password"]` on a body
+of `pass`, which cannot occur in real code. The fixture was impossible, not the
+lookup broken, and it now generates bodies that actually call what they claim.
+
+**The residual risk, stated:** `TFIDF_MAX_FEATURES` is 4096, and the retrieval
+eval measured fastapi's vocabulary at 9969 terms with 59% dropped. A rare
+symbol cut by that cap would be unreachable through this path even though its
+`calls` edge exists. Dense embeddings never produce a zero vector and so never
+hit this; it is specific to the TF-IDF reviewer index chosen in D6.

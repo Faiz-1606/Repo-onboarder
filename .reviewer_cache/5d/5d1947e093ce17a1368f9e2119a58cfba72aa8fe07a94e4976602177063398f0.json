@@ -1,0 +1,1 @@
+{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "```json\n{\n  \"plan\": [\n    {\n      \"unit\": \"src/requests/models.py::Response.__init__\",\n      \"checks\": [\"correctness\"],\n      \"skip_reason\": \"\"\n    }\n  ]\n}\n```", "prompt_tokens": 467, "completion_tokens": 48, "latency_s": 3.51, "system_sha": "e91f3a1f829ac353", "user_sha": "5737e7ac6b34a751"}

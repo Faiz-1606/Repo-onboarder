@@ -50,3 +50,47 @@ class ChatResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
+
+
+# --- PR review ------------------------------------------------------------
+
+
+class ReviewRequest(BaseModel):
+    pr_url: str = Field(min_length=1)
+    # Which design to run. Defaults to the one the eval recommends; see
+    # eval/reviewer/REPORT.md for why that is not always the multi-agent one.
+    config: str = "C-multi-context"
+    # When given and already indexed, the session's repo supplies caller,
+    # callee and test context. Without it the reviewer sees the diff alone.
+    session_id: str | None = None
+
+
+class ReviewCommentOut(BaseModel):
+    file: str
+    line: int
+    severity: str
+    problem: str
+    evidence: str = ""
+    author: str = ""
+
+
+class ReviewUsage(BaseModel):
+    calls: int = 0
+    live_calls: int = 0
+    total_tokens: int = 0
+    llm_seconds: float = 0.0
+
+
+class ReviewResponse(BaseModel):
+    pull_request: str
+    title: str = ""
+    config: str
+    comments: list[ReviewCommentOut] = Field(default_factory=list)
+    units_reviewed: list[str] = Field(default_factory=list)
+    units_skipped: list[str] = Field(default_factory=list)
+    usage: ReviewUsage
+    wall_seconds: float = 0.0
+    warnings: list[str] = Field(default_factory=list)
+    # True when repo context was actually available, so the UI can say whether
+    # the review saw callers and tests or only the diff.
+    had_repo_context: bool = False

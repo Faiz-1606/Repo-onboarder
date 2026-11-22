@@ -1,0 +1,85 @@
+{
+  "split": "dev",
+  "backend": {
+    "base_url": "http://localhost:11434/v1",
+    "model": "qwen2.5-coder:3b",
+    "temperature": 0.0,
+    "api_key_present": false,
+    "min_call_interval_s": 0.0
+  },
+  "match_tolerance_lines": 3,
+  "case_counts": {
+    "total": 8,
+    "bugged": 7,
+    "clean": 1,
+    "by_bug_type": {
+      "swapped_arguments": 1,
+      "wrong_comparison_operator": 1,
+      "wrong_variable": 2,
+      "clean": 1,
+      "deleted_error_handling": 1,
+      "signature_change": 2
+    },
+    "by_repo": {
+      "requests": 8
+    },
+    "by_language": {
+      "python": 8
+    }
+  },
+  "configs": {
+    "C-multi-context": {
+      "n_cases": 8,
+      "n_bugged": 7,
+      "n_clean": 1,
+      "bugs_caught": 1,
+      "recall": 0.1429,
+      "by_bug_type": {
+        "deleted_error_handling": {
+          "n": 1,
+          "caught": 1,
+          "recall": 1.0
+        },
+        "signature_change": {
+          "n": 2,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "swapped_arguments": {
+          "n": 1,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "wrong_comparison_operator": {
+          "n": 1,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "wrong_variable": {
+          "n": 2,
+          "caught": 0,
+          "recall": 0.0
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 7,
+          "recall": 0.1429
+        }
+      },
+      "fp_per_clean_pr": 1.0,
+      "fp_per_bugged_pr": 2.29,
+      "clean_prs_with_zero_comments": 0,
+      "comments_per_pr": 2.25,
+      "located_but_wrong_bug_total": 1,
+      "llm_calls_per_pr": 3.38,
+      "live_calls_per_pr": 3.38,
+      "tokens_per_pr": 4252.12,
+      "latency_p50_s": 14.93,
+      "latency_p95_s": 31.55,
+      "cases_with_errors": 0,
+      "cases_with_no_units": 0
+    }
+  },
+  "paired": {}
+}
