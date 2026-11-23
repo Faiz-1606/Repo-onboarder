@@ -521,18 +521,83 @@ Dev is where the prompts were tuned, so its numbers are not evidence about
 generalisation. It is here because a large dev/holdout gap is itself worth
 seeing, and because both splits were re-run under identical code (D11).
 
-> **Pending.** The dev split is being re-run under the fixed parser so both
-> splits are measured by identical code (D11). The previous dev numbers were
-> produced before that fix and before the completion cap was raised, so they
-> are not comparable to the holdout above and are deliberately not shown here.
-> These tables fill in from `summary-dev.json` via
-> `python eval/reviewer/render_report.py --split dev --inject`.
 
 <!-- RTABLE:dev_headline -->
+| config | caught | recall | FP / clean PR | FP / bugged PR | calls / PR | tokens / PR | p50 s |
+|---|---|---|---|---|---|---|---|
+| `A-single-diff` | 6/35 | 17.1% | 4.38 | 4.23 | 1.00 | 1,833 | 8.4 |
+| `B-single-context` | 2/35 | 5.7% | 2.88 | 2.97 | 1.00 | 2,585 | 8.0 |
+| `C-multi-context` | 2/35 | 5.7% | 1.75 | 3.97 | 4.05 | 5,518 | 17.1 |
+| `D-multi-no-critic` | 2/35 | 5.7% | 1.50 | 3.63 | 3.05 | 4,848 | 0.2 |
+| `E-multi-no-callers` | 3/35 | 8.6% | 2.38 | 3.77 | 3.84 | 4,669 | 13.4 |
 <!-- /RTABLE:dev_headline -->
 
 <!-- RTABLE:dev_by_bug_type -->
+| config | signature change | removed null check | off by one | swapped arguments | wrong comparison operator | wrong variable | deleted error handling |
+|---|---|---|---|---|---|---|---|
+| `A-single-diff` | 0/5 | 2/5 | 0/4 | 1/6 | 1/5 | 1/5 | 1/5 |
+| `B-single-context` | 0/5 | 0/5 | 0/4 | 0/6 | 1/5 | 0/5 | 1/5 |
+| `C-multi-context` | 0/5 | 0/5 | 0/4 | 0/6 | 0/5 | 0/5 | 2/5 |
+| `D-multi-no-critic` | 0/5 | 0/5 | 0/4 | 0/6 | 0/5 | 0/5 | 2/5 |
+| `E-multi-no-callers` | 0/5 | 1/5 | 0/4 | 0/6 | 0/5 | 0/5 | 2/5 |
 <!-- /RTABLE:dev_by_bug_type -->
+
+### The splits disagree, and that is the most honest number in the report
+
+| config | dev | holdout | pooled | pooled recall |
+|---|---|---|---|---|
+| `A-single-diff` | **6/35** | 3/25 | **9/60** | **15.0%** |
+| `B-single-context` | 2/35 | **4/25** | 6/60 | 10.0% |
+| `C-multi-context` | 2/35 | 2/25 | 4/60 | 6.7% |
+| `D-multi-no-critic` | 2/35 | 2/25 | 4/60 | 6.7% |
+| `E-multi-no-callers` | 3/35 | 2/25 | 5/60 | 8.3% |
+
+**`A-single-diff` and `B-single-context` swap places between the splits.** On
+dev, A catches three times as many bugs as B. On the holdout, B catches more
+than A. On dev the paired count is A-only 6, B-only 2, **both 0** — the two
+configs caught entirely disjoint sets of bugs, with no overlap at all.
+
+This is the cleanest available demonstration that the A-vs-B difference is
+noise, and it cuts directly against this report's own recommendation. §3
+recommends `B-single-context` because the holdout is the unbiased estimate and
+B won it. Pooled over both splits, A is ahead 9/60 to 6/60 — and A is also the
+cheapest config in the study and the only one that needs no index at all.
+
+So the recommendation should be read at two different strengths:
+
+- **"Ship a single agent rather than the multi-agent pipeline"** — supported by
+  both splits independently. The best multi-agent config reaches 3/35 on dev
+  and 2/25 on the holdout; a single agent beats that on both, at a quarter to a
+  third of the tokens. This is the part worth acting on.
+- **"Ship `B-single-context` specifically"** — *not* settled. The holdout says
+  B, dev says A emphatically, pooled says A. B is the defensible default only
+  because the holdout is the split nothing was tuned on; it is not a finding.
+  Choosing between diff-only and with-context deserves a test built for that
+  question, on more than 60 cases.
+
+What the dev split does *not* disturb is the multi-agent conclusion, which is
+the same on both splits and is the question this evaluation was built to
+answer.
+
+### Signature changes are undetected across both splits
+
+| config | caller context? | signature change, pooled |
+|---|---|---|
+| `A-single-diff` | none at all | **1/8** |
+| `B-single-context` | yes | 0/8 |
+| `C-multi-context` | yes | 0/8 |
+| `D-multi-no-critic` | yes | 0/8 |
+| `E-multi-no-callers` | no | 0/8 |
+
+Every config scored 0/5 on dev. Pooling the splits gives 40 config-case
+opportunities on signature changes, of which exactly **one** was caught — by
+the config that sees no context whatsoever.
+
+This is a stronger version of the §5 result rather than a different one, and
+with 8 cases instead of 3 it is harder to wave away. Caller context was the
+single most plausible mechanism by which repository context should help a
+reviewer, and on the bug type built to test it, it produced nothing on either
+split.
 
 ---
 
