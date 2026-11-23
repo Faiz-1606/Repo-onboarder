@@ -169,6 +169,10 @@ class AgentRun:
     json_ok: bool = True
     error: str = ""
     prompt_chars: int = 0
+    # True when the response was unparseable as JSON and the comments were
+    # recovered field-by-field. Counted so a config cannot lean on the
+    # salvage path without the report saying so.
+    salvaged: bool = False
 
 
 def deterministic_critic(
@@ -261,6 +265,7 @@ def run_specialist(
         comments=outcome.comments,
         dropped=outcome.dropped,
         json_ok=outcome.raw_was_json,
+        salvaged=outcome.salvaged,
         error=result.error or outcome.error,
         prompt_chars=len(user),
     )
@@ -365,6 +370,7 @@ def run_single(
         comments=outcome.comments,
         dropped=outcome.dropped,
         json_ok=outcome.raw_was_json,
+        salvaged=outcome.salvaged,
         error=result.error or outcome.error,
         prompt_chars=len(user),
     )

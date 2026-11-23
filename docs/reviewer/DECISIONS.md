@@ -346,3 +346,57 @@ cache key (D9), so the dev results in STATUS.md — produced under the old
 numbers stand as what was measured at the time, under a cap that, on a
 non-reasoning model like qwen2.5-coder, truncated nothing: of the 41 empty
 responses, **all 41 were gpt-oss**. The dev split is untouched by the defect.
+
+---
+
+## D11. Reading JSON written by something that is quoting code
+
+**Decision:** when strict JSON parsing fails, try escaping quotes that were
+obviously meant literally; if that also fails, recover the comment fields
+**positionally** using the known schema. Record on every agent run whether
+salvage was needed, and report it.
+
+**Why there is a problem at all.** A review comment quotes the line it is
+complaining about, and code is full of quote characters. The model writes:
+
+    "evidence": "return name.lower().endswith((".html", ".htm"))"
+
+which is complete, correct in substance, and not valid JSON. Measured on the
+local holdout run: of 59 unparseable responses, **43 were whole,
+correctly-closed JSON objects** rejected for exactly this. Every one was
+discarded as "no JSON object in response", so the loss landed on recall and
+looked like the model failing to find bugs. 34 responses and 394 comments were
+recovered once this was fixed.
+
+**Why two passes rather than one.** The first pass escapes a `"` whose next
+non-whitespace character is not one of `,:}]` — the only things that may
+legally follow a string. That handles `rpartition(".")`. It cannot handle
+`".html",`, because an embedded quote-comma is character-for-character
+identical to a legitimate string end followed by a comma. No local rule can
+separate those, so the second pass stops trying to fix the syntax and reads by
+position instead: everything between one known key and the next belongs to the
+first key, whatever quotes it contains. The value's own closing quote is the
+last `"` before the structural tail, which is what makes the boundary
+recoverable.
+
+That is only sound because this schema is fixed and flat. It is not a general
+JSON parser and is not used as one — `parse_plan` still requires real JSON.
+
+**What is deliberately not relaxed.** A salvaged comment missing `file`, `line`
+or `problem` is still dropped. Prose with no field keys in it still fails, and
+must: 12 of the 59 were the model answering with an essay instead of a review,
+which is a real failure of the output contract and stays counted as one.
+
+**Honesty note: is this tuning against the holdout?** The defect was found by
+reading the holdout run's cached responses, so the question is fair. It is not
+tuning: no prompt changed, and nothing was fitted to which cases are bugged or
+where their gold lines are — the fix is "read what the model actually said"
+and would apply identically to any split. To keep that verifiable, **both dev
+and holdout were re-run under the fixed parser**, so the two splits are
+measured by the same code and dev remains the only set anything was tuned on.
+
+**Disclosed, not buried.** `cases_needing_salvage` and
+`agent_runs_needing_salvage` are in the summary and in the report's own table.
+A config that only looks good because the salvage path rescued it is a config
+whose output contract is not holding, and the reader should be able to see
+that.

@@ -284,6 +284,17 @@ def summarise(records: list[dict]) -> dict:
         "cases_with_no_units": sum(
             1 for r in records if "no changed units" in " ".join(r["errors"])
         ),
+        # How often a response was unreadable as JSON and had to be recovered
+        # field-by-field. Disclosed rather than buried: a config leaning on
+        # the salvage path is a config whose output contract is not holding.
+        "cases_needing_salvage": sum(
+            1 for r in records
+            if any(run.get("salvaged") for run in r.get("agent_runs", []))
+        ),
+        "agent_runs_needing_salvage": sum(
+            sum(1 for run in r.get("agent_runs", []) if run.get("salvaged"))
+            for r in records
+        ),
     }
 
 
@@ -392,6 +403,9 @@ def main() -> int:
                 "units": result.units, "skipped_units": result.skipped_units,
                 "candidates_before_critic": result.candidates_before_critic,
                 "usage": result.usage, "wall_seconds": round(result.wall_seconds, 2),
+                # Kept per case so the report can state how often the output
+                # contract held, per agent, rather than only per review.
+                "agent_runs": result.as_dict()["agent_runs"],
                 "errors": result.errors,
                 # The judge is an LLM call too, so a refused judge call is just
                 # as capable of turning a real catch into a recorded miss. Its

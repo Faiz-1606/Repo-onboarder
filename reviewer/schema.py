@@ -91,6 +91,10 @@ class ParseOutcome:
     dropped: int = 0
     raw_was_json: bool = True
     error: str = ""
+    # True when strict JSON parsing failed and the comments below were
+    # recovered field-by-field instead. Reported, so a config that only looks
+    # good because of the salvage path cannot hide behind it.
+    salvaged: bool = False
 
 
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
@@ -117,23 +121,151 @@ def extract_json_object(text: str) -> dict | None:
         candidates.append(text[first : last + 1])
 
     for candidate in candidates:
-        try:
-            parsed = json.loads(candidate.strip())
-        except (json.JSONDecodeError, ValueError):
-            continue
-        if isinstance(parsed, dict):
-            return parsed
-        # A bare list is a common near-miss; wrap it.
-        if isinstance(parsed, list):
-            return {"comments": parsed}
+        for attempt in (candidate, repair_unescaped_quotes(candidate)):
+            if attempt is None:
+                continue
+            try:
+                parsed = json.loads(attempt.strip())
+            except (json.JSONDecodeError, ValueError):
+                continue
+            if isinstance(parsed, dict):
+                return parsed
+            # A bare list is a common near-miss; wrap it.
+            if isinstance(parsed, list):
+                return {"comments": parsed}
     return None
+
+
+def repair_unescaped_quotes(text: str) -> str | None:
+    """Escape quote characters that appear *inside* a JSON string value.
+
+    A reviewer quotes code, and code contains quotes. Models write
+
+        "evidence": "return endpoint.rpartition(".")[1]"
+
+    which is complete, well-intentioned, and not valid JSON. Measured on the
+    local holdout run: 43 of 59 unparseable responses were whole, correctly
+    closed JSON objects rejected for exactly this. Every one of them was a
+    review the harness threw away, so the loss landed on recall and looked
+    like the model failing to find bugs.
+
+    The rule: a `"` inside a string ends that string only if the next
+    non-whitespace character is one of `,:}]` - the only things that can
+    legally follow a string in JSON. Anything else means the model was
+    quoting, and the character is escaped instead.
+
+    Returns None when nothing needed changing, so the caller does not parse
+    the same text twice.
+    """
+    out: list[str] = []
+    in_string = False
+    escaped = False
+    changed = False
+
+    for index, char in enumerate(text):
+        if not in_string:
+            out.append(char)
+            if char == '"':
+                in_string = True
+            continue
+
+        if escaped:
+            out.append(char)
+            escaped = False
+            continue
+
+        if char == "\\":
+            out.append(char)
+            escaped = True
+            continue
+
+        if char == '"':
+            following = text[index + 1:]
+            nxt = following.lstrip()[:1]
+            if nxt in (",", ":", "}", "]", ""):
+                out.append(char)
+                in_string = False
+            else:
+                # A quote the model meant literally.
+                out.append('\\"')
+                changed = True
+            continue
+
+        out.append(char)
+
+    return "".join(out) if changed else None
+
+
+_FIELD_KEY = re.compile(
+    r'"(file|line|severity|problem|evidence)"\s*:\s*', re.IGNORECASE
+)
+
+
+def salvage_comments(text: str) -> list[dict]:
+    """Recover comment fields positionally when the JSON will not parse.
+
+    The last resort, and it exists because the quote-escaping repair above
+    cannot win in general. A reviewer quoting code writes things like
+
+        "evidence": "return filename.lower().endswith((".html", ".htm"))"
+
+    where an embedded `".html",` is character-for-character what a legitimate
+    string end followed by a comma looks like. No local rule can tell those
+    apart, so this stops trying to fix the syntax and reads the fields by
+    position instead: everything between one known key and the next belongs to
+    the first key, whatever quotes it contains.
+
+    That is only safe because this schema is fixed and flat. It is not a
+    general JSON parser and is not used as one.
+    """
+    hits = list(_FIELD_KEY.finditer(text))
+    if not hits:
+        return []
+
+    records: list[dict] = []
+    current: dict = {}
+    for index, match in enumerate(hits):
+        key = match.group(1).lower()
+        start = match.end()
+        end = hits[index + 1].start() if index + 1 < len(hits) else len(text)
+        value = text[start:end]
+
+        value = value.strip()
+        if value.startswith('"') and value.count('"') >= 2:
+            # Take everything between the first quote and the LAST one. The
+            # value's own closing quote is the last one before the structural
+            # tail, so this keeps embedded quotes and drops the `",\n    {` of
+            # the next object without having to recognise it.
+            value = value[1:value.rfind('"')]
+        else:
+            # An unquoted value - a number, usually. Only container
+            # punctuation can follow it.
+            while value and value[-1] in ",{}[]\n\r\t ":
+                value = value[:-1].rstrip()
+
+        if key in current:
+            # Keys repeat, so a repeat means the next comment has started.
+            records.append(current)
+            current = {}
+        current[key] = value
+
+    if current:
+        records.append(current)
+    return records
 
 
 def parse_comments(text: str, author: str) -> ParseOutcome:
     """Parse an agent response into review comments."""
     payload = extract_json_object(text)
+    salvaged = False
     if payload is None:
-        return ParseOutcome(raw_was_json=False, error="no JSON object in response")
+        rescued = salvage_comments(text)
+        if not rescued:
+            return ParseOutcome(
+                raw_was_json=False, error="no JSON object in response"
+            )
+        payload = {"comments": rescued}
+        salvaged = True
 
     raw = payload.get("comments", payload.get("findings", []))
     if not isinstance(raw, list):
@@ -153,7 +285,7 @@ def parse_comments(text: str, author: str) -> ParseOutcome:
             # location cannot be matched against a gold range or shown to a
             # reviewer, so it is not a finding.
             dropped += 1
-    return ParseOutcome(comments=comments, dropped=dropped)
+    return ParseOutcome(comments=comments, dropped=dropped, salvaged=salvaged)
 
 
 def parse_plan(text: str) -> ParseOutcome:

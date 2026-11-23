@@ -94,6 +94,7 @@ class ReviewResult:
                 {
                     "agent": r.agent, "comments": len(r.comments),
                     "dropped": r.dropped, "json_ok": r.json_ok,
+                    "salvaged": r.salvaged,
                     "error": r.error, "prompt_chars": r.prompt_chars,
                 }
                 for r in self.runs

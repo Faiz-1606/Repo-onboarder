@@ -171,6 +171,31 @@ def t_paired(s: dict) -> str:
     )
 
 
+def t_output_contract(s: dict) -> str:
+    """How often the agents produced output the harness could read.
+
+    Reported separately from recall because the two failure modes are
+    different things: a model that finds no bug has reviewed the code, and a
+    model whose JSON will not parse has not been read.
+    """
+    rows = []
+    for name in ordered(s):
+        c = s["configs"][name]
+        rows.append([
+            f"`{name}`",
+            f"{c.get('cases_needing_salvage', 0)}/{c['n_cases']}",
+            c.get("agent_runs_needing_salvage", 0),
+            f"{c['cases_with_errors']}/{c['n_cases']}",
+            c["cases_with_no_units"],
+            c.get("n_unmeasured", 0),
+        ])
+    return table(
+        ["config", "PRs needing salvage", "agent calls salvaged",
+         "PRs with any error", "PRs with no mapped unit", "unmeasured"],
+        rows,
+    )
+
+
 def t_setup(s: dict) -> str:
     counts = s["case_counts"]
     backend = s["backend"]
@@ -178,6 +203,8 @@ def t_setup(s: dict) -> str:
         ["model", f"`{backend['model']}`"],
         ["endpoint", backend["base_url"]],
         ["temperature", backend["temperature"]],
+        ["completion cap", backend.get("max_tokens", "(not recorded)")],
+        ["reasoning effort", backend.get("reasoning_effort", "(not recorded)")],
         ["throttle", f"{backend['min_call_interval_s']}s between live calls"],
         ["split", s["split"]],
         ["cases", f"{counts['total']} ({counts['bugged']} bugged, {counts['clean']} clean)"],
@@ -197,6 +224,7 @@ TABLES = {
     "cost": t_cost,
     "false_positives": t_false_positives,
     "paired": t_paired,
+    "output_contract": t_output_contract,
 }
 
 
