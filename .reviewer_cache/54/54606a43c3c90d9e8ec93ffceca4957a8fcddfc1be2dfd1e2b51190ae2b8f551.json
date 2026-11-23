@@ -1,1 +1,0 @@
-{"model": "openai/gpt-oss-120b", "temperature": 0.0, "text": "{\"match\": true, \"why\": \"The comment points out the removed filename parameter causing broken callers, which directly matches the described defect.\"}", "prompt_tokens": 351, "completion_tokens": 140, "latency_s": 1.27, "system_sha": "42eec82e312822cf", "user_sha": "d0a11c18136728e9"}

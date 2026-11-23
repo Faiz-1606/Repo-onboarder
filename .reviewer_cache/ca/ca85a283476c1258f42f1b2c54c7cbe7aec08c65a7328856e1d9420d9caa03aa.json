@@ -1,1 +1,0 @@
-{"model": "openai/gpt-oss-120b", "temperature": 0.0, "text": "", "prompt_tokens": 1044, "completion_tokens": 800, "latency_s": 2.498, "system_sha": "f189d5873daddb91", "user_sha": "35c81f70a513843e"}

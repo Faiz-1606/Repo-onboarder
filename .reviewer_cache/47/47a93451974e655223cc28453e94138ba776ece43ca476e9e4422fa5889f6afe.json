@@ -1,1 +1,0 @@
-{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "```json\n{\n  \"match\": false,\n  \"why\": \"The review comment does not describe a specific known defect related to the code change.\"\n}\n```", "prompt_tokens": 283, "completion_tokens": 34, "latency_s": 3.204, "system_sha": "42eec82e312822cf", "user_sha": "43912260071cfb63"}

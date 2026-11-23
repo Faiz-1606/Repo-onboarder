@@ -1,1 +1,0 @@
-{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "```json\n{\n  \"match\": false,\n  \"why\": \"The review comment is about a different problem: Flask debug mode is set by environment variable instead of script info load.\"\n}\n```", "prompt_tokens": 262, "completion_tokens": 41, "latency_s": 3.337, "system_sha": "42eec82e312822cf", "user_sha": "0cd38f37a8c957ed"}

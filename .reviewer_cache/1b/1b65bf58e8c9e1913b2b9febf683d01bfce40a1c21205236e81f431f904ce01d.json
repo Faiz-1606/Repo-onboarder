@@ -1,1 +1,0 @@
-{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "{\"keep\": [1, 2], \"dropped_reason\": \"Comment 3 duplicates Comment 2.\"}", "prompt_tokens": 345, "completion_tokens": 25, "latency_s": 3.129, "system_sha": "8218b915c7e0bdef", "user_sha": "192e36ebfef8d8a6"}

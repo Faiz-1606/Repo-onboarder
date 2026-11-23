@@ -1,1 +1,0 @@
-{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "```json\n{\n  \"plan\": [\n    {\n      \"unit\": \"src/requests/sessions.py::Session.get\",\n      \"checks\": [\"correctness\"],\n      \"skip_reason\": \"\"\n    }\n  ]\n}\n```", "prompt_tokens": 520, "completion_tokens": 47, "latency_s": 11.266, "system_sha": "e91f3a1f829ac353", "user_sha": "ddd5e399263f16a8"}

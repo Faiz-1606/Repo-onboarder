@@ -1,1 +1,0 @@
-{"model": "openai/gpt-oss-120b", "temperature": 0.0, "text": "{\"match\": true, \"why\": \"The comment identifies the swapped isinstance arguments, matching the described defect.\"}", "prompt_tokens": 326, "completion_tokens": 145, "latency_s": 1.082, "system_sha": "42eec82e312822cf", "user_sha": "5f69a34b73d74627"}

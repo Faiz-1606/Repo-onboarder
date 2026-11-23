@@ -1,1 +1,0 @@
-{"model": "openai/gpt-oss-120b", "temperature": 0.0, "text": "{\"match\": true, \"why\": \"The comment directly points out the removal of the `verify` parameter and the resulting breakage, which aligns with the described defect.\"}", "prompt_tokens": 347, "completion_tokens": 126, "latency_s": 1.043, "system_sha": "42eec82e312822cf", "user_sha": "53ef2991a1a6f8e0"}
