@@ -31,22 +31,27 @@ The magnitudes are small (0–3 cases of 25), so the claim is "no evidence of
 benefit", not "multi-agent is worse". The cost difference is what decides it.
 The CLI and API defaults were changed to `B-single-context` to match.
 
-## In flight
+## Both splits are done
 
-**The dev re-run.** Launched after the parser fix (D11) so both splits are
-measured by identical code:
+Dev was re-run under the fixed parser so both splits are measured by identical
+code (D11), and its tables are injected in §10 of the report.
 
-```powershell
-python eval/reviewer/run_reviewer_eval.py --split dev
-```
+| config | dev | holdout | pooled |
+|---|---|---|---|
+| `A-single-diff` | **6/35** | 3/25 | **9/60** |
+| `B-single-context` | 2/35 | **4/25** | 6/60 |
+| `C-multi-context` | 2/35 | 2/25 | 4/60 |
+| `D-multi-no-critic` | 2/35 | 2/25 | 4/60 |
+| `E-multi-no-callers` | 3/35 | 2/25 | 5/60 |
 
-Its tables are held empty in §10 of the report with a note, rather than filled
-from the pre-fix run — those numbers predate both the parser fix and the raised
-completion cap, so they are not comparable to the holdout. When it finishes:
+A and B swap places between splits — on dev their paired count is A-only 6,
+B-only 2, both **0**. So "ship a single agent" holds on both splits; "ship
+`B-single-context` specifically" does not, and B remains the default on the
+one axis that *is* consistent: fewer false positives on clean PRs in both
+splits.
 
-```powershell
-python eval/reviewer/render_report.py --split dev --inject
-```
+Signature changes pooled: 1 catch in 40 config-case opportunities, by the
+config with no context at all.
 
 ## Known gaps, deliberately left
 
