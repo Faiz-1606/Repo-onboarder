@@ -570,10 +570,22 @@ So the recommendation should be read at two different strengths:
   and 2/25 on the holdout; a single agent beats that on both, at a quarter to a
   third of the tokens. This is the part worth acting on.
 - **"Ship `B-single-context` specifically"** — *not* settled. The holdout says
-  B, dev says A emphatically, pooled says A. B is the defensible default only
-  because the holdout is the split nothing was tuned on; it is not a finding.
-  Choosing between diff-only and with-context deserves a test built for that
-  question, on more than 60 cases.
+  B, dev says A emphatically, pooled says A. B is the defensible default on two
+  grounds rather than one, and only the second is stable:
+
+  1. the holdout is the split nothing was tuned on, and B won it — by a single
+     case, so this is weak;
+  2. **B produces fewer false positives on clean pull requests in both
+     splits** — 3.12 against A's 4.12 on the holdout, 2.88 against A's 4.38 on
+     dev. That is the one axis on which the two configs are ordered
+     *consistently*, and for a reviewer that has to live in someone's pull
+     request queue, commenting less on correct code matters as much as finding
+     one more bug.
+
+  Even so: a defensible default, not a finding. A is the cheapest config in the
+  study and the only one that needs no index at all, which are real arguments
+  on the other side. Choosing properly deserves a test built for that question,
+  on more than 60 cases.
 
 What the dev split does *not* disturb is the multi-agent conclusion, which is
 the same on both splits and is the question this evaluation was built to
