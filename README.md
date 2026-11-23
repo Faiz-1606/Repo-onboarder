@@ -453,12 +453,17 @@ on-disk cache — it measures the cache, not the model. `calls / PR` and
 **The multi-agent design did not earn its cost, and the honest recommendation
 is to ship the single agent.**
 
-The strongest evidence is not the recall column, it is the paired per-case
-comparison — for each bugged PR, which configs caught it. In the rows pitting
-`B-single-context` against `C-multi-context` and `E-multi-no-callers`, the
-`B only` count is non-zero and the multi-agent count is **zero**: four to five
-LLM calls and roughly 2.7× the tokens bought no bug the single call had not
-already found.
+In this run, the paired per-case counts below show `B-single-context` catching
+bugs the multi-agent configs missed and - in two of the three pairings - no
+bugs caught only by multi-agent, at roughly 2.7x the tokens.
+
+**That zero is not the whole story, and the report says so.** An earlier run of
+the same holdout had all five configs tied, with three bugs caught *only* by
+multi-agent configs. A defect in the merge step - `deterministic_critic` ranks
+by severity alone, so one verbose agent can fill the whole 8-comment budget -
+threw two of them away. The claim that survives both runs is narrower:
+multi-agent never *outscored* the single agent on recall, it cost 2.7x in both
+runs, and the extra coverage it does find is not reliably delivered.
 
 <!-- RTABLE:holdout_paired -->
 | comparison (A vs B) | A only | B only | both | neither |

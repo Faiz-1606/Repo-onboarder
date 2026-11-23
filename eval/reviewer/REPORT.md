@@ -107,12 +107,25 @@ That is the answer the brief asked for in advance: *if the single agent matches
 multi-agent, say so plainly and recommend shipping the cheaper one.* It does,
 so that is the recommendation.
 
-Two things this verdict is **not**. It is not a demonstration that multi-agent
-review is a bad idea — see §4 for why the magnitudes cannot carry that claim,
-and §13 for why a 3B model is the wrong instrument to settle it. And it is not
-a statement that context is worthless: A against B is the one comparison where
-the better config also won on the paired count, and context is by far the
-cheaper of the two things being tested.
+**What this verdict is not.** It is not a finding that multi-agent review adds
+nothing. It demonstrably added something: in an earlier run of the same
+holdout, three bugs were caught *only* by multi-agent configs and by no
+single-agent config at all. §9 sets that out in full, along with the merge
+defect that threw two of them away — `deterministic_critic` ranks by severity
+alone, so one verbose agent can fill the entire 8-comment budget and crowd out
+every other agent's findings.
+
+So the claim is narrower than the table makes it look, and it is this:
+multi-agent never *outscored* single-agent on total recall in either run, it
+cost 2.7× in both, and the extra coverage it produces is not reliably
+delivered. That is a cost-effectiveness recommendation, not a verdict on the
+architecture. §13 is also relevant: a 3B model is the wrong instrument to
+settle the question at all.
+
+It is likewise not a statement that context is worthless. A against B is the
+one comparison where the better config also won on the paired count, and
+context is by far the cheaper of the two things being tested — though note that
+the A/B ordering is not stable across splits, which §10 covers.
 
 ---
 
@@ -151,11 +164,16 @@ while B catches three D missed.
 **How much weight this bears.** The counts are 0-3 out of 25, where a single
 case is 4 percentage points of recall. None of these differences is
 statistically meaningful on its own, and a config that "wins 2-0" is one lucky
-case away from 1-1. What survives that caution is the *shape*: across five
-configurations and ten pairings, there is no instance of multi-agent finding
-something single-agent could not. The correct conclusion is "no evidence of
-benefit" - and because the cost difference is large and unambiguous, no
-evidence of benefit is enough to decide what ships.
+case away from 1-1.
+
+**And this table is less robust than it looks.** The zero in the multi-agent
+column is a property of *this* run. An earlier run of the same holdout, before
+the JSON parser was fixed, had all five configs tied at 3/25 with the
+single-only and multi-only counts exactly equal in all six single-vs-multi
+pairings - and three bugs that only multi-agent configs ever caught. §9 has
+that table and the reason the pattern changed: a merge step that lets one
+verbose agent take the whole comment budget. Do not read this table as
+"multi-agent finds nothing".
 
 The `neither` column is what should actually worry a reader: 20-23 of 25 bugs
 went uncaught by both arms of every comparison. That is the real finding here,
@@ -372,27 +390,128 @@ separately.
 | `E-multi-no-callers` | 2/33 | 2 | 0/33 | 0 | 0 |
 <!-- /RTABLE:holdout_output_contract -->
 
-Salvage was needed on 2-4 pull requests per config - a small fraction, and
-materially smaller than the 34 responses it rescued across the cache as a
-whole, because many of those belong to the dev split. No case in any config was
-`unmeasured`: the local model has no quota, so nothing was refused, which is
-precisely the property that made it the right place to run this (D10).
-
-`B-single-context` reports 8 PRs with an error against 0 for every other
-config. Those are not refused calls - they are responses where the model
-answered a schema request with prose, which salvage cannot and should not
-rescue. It is worth noting that the config with the *best* recall also had the
-most unreadable responses: B's 4/25 was achieved despite roughly a quarter of
-its reviews being unusable, which means its true ceiling with a reliable output
-contract is higher than the table shows. That is an argument for spending the
-next unit of effort on the prompt rather than on the architecture.
-
 - **PRs needing salvage** — the response was not valid JSON and the comment
   fields had to be recovered positionally (D11).
+- **PRs with any error** — chiefly "no JSON object in response": the model
+  answered a schema request with prose, which salvage cannot and should not
+  rescue.
 - **PRs with no mapped unit** — the diff could not be mapped to a changed
   function or class. A real miss: the reviewer never saw the code.
 - **unmeasured** — at least one LLM call was refused by the provider, so the
   case is excluded from every rate above rather than scored as a miss (D9).
+
+**Nothing was unmeasured.** The local model has no quota, so no call was
+refused anywhere in this run — which is precisely the property that made it the
+right place to run the eval (D10).
+
+**The salvage path earned one of the verdict's catches.** Of B's 2 salvaged
+pull requests, 1 was a genuine catch; A's 3 and C's 4 salvaged PRs yielded
+none. So one of `B-single-context`'s four caught bugs exists only because the
+parser stopped discarding complete JSON that happened to quote code. Before
+that fix B scored 3/25 and tied with A; after it, 4/25 and ahead. A harness
+defect was worth a quarter of the shipping config's recall.
+
+**The best config also had the most unreadable output.** `B-single-context`
+reports 8 errored PRs against 0 for every other config — 6 of them among the
+25 bugged cases. So B reached 4/25 while roughly a quarter of its bugged
+reviews could not be read at all, and none of those 6 was caught. Its ceiling
+with a reliable output contract is higher than this table shows, and that is
+the strongest argument in the report for spending the next unit of effort on
+the prompt rather than on the architecture: fixing the contract is worth more
+recall than four extra agents bought.
+
+### Why the multi-agent configs *lost* a catch when the parser improved
+
+Fixing the parser (D11) should only ever add information. It did not help the
+multi-agent configs — it hurt them, and the reason is a defect in the merge
+step rather than noise.
+
+Before the fix, all five configs caught 3 of 25. After it:
+
+| config | before | after | change |
+|---|---|---|---|
+| `A-single-diff` | 3/25 | 3/25 | — |
+| `B-single-context` | 3/25 | 4/25 | **+1** (`ho-055-swapped_arguments`) |
+| `C-multi-context` | 3/25 | 2/25 | **−1** (`fa-038-wrong_variable`) |
+| `D-multi-no-critic` | 3/25 | 2/25 | **−1** (`fa-038-wrong_variable`) |
+| `E-multi-no-callers` | 3/25 | 2/25 | **−1** (`fl-067-off_by_one`) |
+
+Every multi-agent config lost exactly one bug, and in all three cases the
+newly-readable response belonged to the **`correctness`** agent. Taking
+`C-multi-context` on `fa-038-wrong_variable`, where the gold line is 1042:
+
+- candidates before the critic: **29**, capped to 8
+- all 8 surviving comments: severity `high`, author `correctness`
+- all 8 on lines 1226–1282 — nowhere near line 1042
+- comments landing on the gold range: **0**
+
+Nothing from `impact` or `tests` survived at all. `deterministic_critic` ranks
+candidates by severity and nothing else:
+
+```python
+ranked = sorted(merged.values(), key=lambda c: order.get(c.severity, 3))
+return ranked[:cap]
+```
+
+Python's sort is stable, so among equal severities insertion order wins. The
+salvaged `correctness` response contributed a long run of `high` comments about
+one region of the file, those filled all 8 slots in insertion order, and every
+other agent's findings — including the one that had previously landed on the
+bug — were discarded.
+
+**So the comment budget is allocated by volume, not by quality or by agent.**
+One verbose response takes the entire review. That makes the multi-agent design
+*more* fragile than the single agent rather than merely more expensive: the
+single agent has no merge step to lose a finding in, which is part of why `A`
+was completely unaffected by the same change.
+
+**This defect was not fixed.** A per-author quota, or a tie-break that
+interleaves authors, is an obvious improvement and would plausibly recover
+those three bugs — but it is a change to the *product*, made after seeing which
+config lost and why, to help the config that lost. That is tuning on the
+holdout however good the intention, and it is the one thing this evaluation is
+not allowed to do. It belongs in the next round, fitted on dev and then
+measured on a split that has never seen it.
+
+**What it does to the verdict — and a claim this retracts.** The pre-fix run
+does *not* support "multi-agent finds nothing extra", and it is worth setting
+out plainly because it is the strongest evidence against the headline:
+
+| pre-fix pairing | single-only | multi-only | both |
+|---|---|---|---|
+| `A-single-diff` vs `C-multi-context` | 1 | 1 | 2 |
+| `A-single-diff` vs `D-multi-no-critic` | 2 | 2 | 1 |
+| `A-single-diff` vs `E-multi-no-callers` | 1 | 1 | 2 |
+| `B-single-context` vs `C-multi-context` | 2 | 2 | 1 |
+| `B-single-context` vs `D-multi-no-critic` | 3 | 3 | 0 |
+| `B-single-context` vs `E-multi-no-callers` | 2 | 2 | 1 |
+
+Perfectly symmetric in every pairing. And in the union, **three bugs were
+caught only ever by a multi-agent config** and by no single-agent config at
+all: `fa-038-wrong_variable`, `fl-067-off_by_one` and
+`fl-070-deleted_error_handling`. Single-agent configs caught 5 distinct bugs
+between them; multi-agent configs also caught 5, and they were not the same 5.
+
+So there *is* evidence of complementary coverage, and the "zero multi-only
+catches" pattern in §4 is a property of the post-fix run specifically — the
+run in which this merge defect ate two of those three bugs. §4 states it as a
+fact about its own table, which is correct, but it should not be read as
+"multi-agent adds nothing".
+
+The claim that survives both runs is narrower and still decides the question:
+
+1. Multi-agent never **outscored** single-agent on total recall in either run
+   — tied at 3/25 before the fix, behind at 2/25 against 4/25 after it.
+2. It cost 3.4–4.4 calls and 5,000–6,300 tokens against 1 call and ~2,300, in
+   both runs.
+3. The extra coverage it does produce is **not reliably delivered**, because
+   the merge step can discard it and demonstrably did.
+
+That is a recommendation to ship the single agent on cost-effectiveness, not a
+finding that multi-agent review is worthless. The honest next step is to fix
+the merge and re-measure, because points 1 and 3 may both be artefacts of a
+budget allocated by volume — and if they are, the cost in point 2 might start
+buying something.
 
 ---
 
