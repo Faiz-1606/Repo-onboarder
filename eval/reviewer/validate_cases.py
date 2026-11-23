@@ -59,11 +59,28 @@ def validate(case: Case) -> list[str]:
             problems.append(f"{case.id}: bugged case is identical to the real head")
         if case.gold_start is None or case.gold_end is None:
             problems.append(f"{case.id}: bugged case has no gold range")
+        elif case.gold_start > len(head_lines):
+            # A gold line past the end of the file. This slipped through for
+            # two holdout cases: a `raise` on the last line of
+            # src/flask/__init__.py was deleted, the file became 58 lines, and
+            # the gold stayed at 59. The window check below could not see it
+            # because `hi` is clamped to the file length, so the window came
+            # out EMPTY and an empty window matched nothing and reported
+            # nothing. Checked explicitly now, before any window arithmetic.
+            problems.append(
+                f"{case.id}: gold line {case.gold_start} is past the end of "
+                f"{case.file} ({len(head_lines)} lines)"
+            )
         else:
             real_lines = real_head.splitlines()
             lo = max(0, case.gold_start - 1)
             hi = min(len(head_lines), case.gold_end)
             window = head_lines[lo:hi]
+            if not window:
+                problems.append(
+                    f"{case.id}: gold range {case.gold_start}-{case.gold_end} "
+                    f"selects no lines of {case.file}"
+                )
             # The same window in the real head, allowing for the line shift a
             # deletion-style injection introduces.
             shift = len(head_lines) - len(real_lines)

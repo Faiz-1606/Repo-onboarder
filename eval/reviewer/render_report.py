@@ -25,6 +25,11 @@ import re
 EVAL_ROOT = _Path(__file__).resolve().parent
 RESULTS_DIR = EVAL_ROOT / "results"
 REPORT = EVAL_ROOT / "REPORT.md"
+# The README carries the headline table too, and it must come from here rather
+# than being copied across by hand - a table retyped once is a table that goes
+# stale on the next run.
+README = EVAL_ROOT.parents[1] / "README.md"
+INJECT_TARGETS = (REPORT, README)
 
 CONFIG_ORDER = (
     "A-single-diff",
@@ -246,20 +251,31 @@ def main() -> int:
             print(render(summary))
         return 0
 
-    text = REPORT.read_text(encoding="utf-8")
-    injected = 0
-    for name, render in TABLES.items():
-        key = f"{args.split}_{name}"
-        pattern = re.compile(
-            rf"(<!-- RTABLE:{re.escape(key)} -->).*?(<!-- /RTABLE:{re.escape(key)} -->)",
-            re.DOTALL,
-        )
-        if not pattern.search(text):
+    total = 0
+    for target in INJECT_TARGETS:
+        if not target.exists():
             continue
-        text = pattern.sub(lambda m: f"{m.group(1)}\n{render(summary)}\n{m.group(2)}", text)
-        injected += 1
-    REPORT.write_text(text, encoding="utf-8")
-    print(f"injected {injected} tables for split={args.split}")
+        text = target.read_text(encoding="utf-8")
+        injected = 0
+        for name, render in TABLES.items():
+            key = f"{args.split}_{name}"
+            pattern = re.compile(
+                rf"(<!-- RTABLE:{re.escape(key)} -->)"
+                rf".*?(<!-- /RTABLE:{re.escape(key)} -->)",
+                re.DOTALL,
+            )
+            if not pattern.search(text):
+                continue
+            text = pattern.sub(
+                lambda m: f"{m.group(1)}\n{render(summary)}\n{m.group(2)}", text
+            )
+            injected += 1
+        target.write_text(text, encoding="utf-8")
+        print(f"{target.name}: injected {injected} tables for split={args.split}")
+        total += injected
+    if total == 0:
+        print("no markers matched - nothing was written")
+        return 1
     return 0
 
 

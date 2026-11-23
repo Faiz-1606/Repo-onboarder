@@ -379,6 +379,134 @@ Three further results:
 
 ---
 
+## Multi-agent PR reviewer
+
+A second feature built on the same code index: it reads a pull request diff,
+maps each hunk to the function or class it changed, pulls that unit's callers,
+callees, tests and recent commits out of the index, and asks a model to review
+it. Dry-run by default; posting to GitHub is opt-in.
+
+```mermaid
+flowchart TD
+    PR["Pull request<br/>(URL or diff)"] --> DIFF["parse_diff<br/>hunks + deletion anchors"]
+    DIFF --> UNITS["changed_units<br/>smallest enclosing function/class"]
+
+    UNITS --> CTX["build_context"]
+    IDX[("code_chunks<br/>test_chunks<br/>commit_chunks")] -.-> CTX
+    GIT[("git log")] -.-> CTX
+    CTX --> NUM["numbered_source<br/>real line numbers, CHANGED marked"]
+
+    NUM --> PLAN["planner<br/>which checks per unit"]
+    PLAN --> CORR["correctness"]
+    PLAN --> IMP["impact"]
+    PLAN --> TST["tests"]
+
+    CORR --> MERGE["deterministic_critic<br/>dedupe, rank, cap"]
+    IMP --> MERGE
+    TST --> MERGE
+    MERGE --> CRITIC["critic<br/>keeps by index"]
+    CRITIC --> OUT["comments<br/>file, line, severity, problem, evidence"]
+
+    NUM -.->|"configs A and B"| SINGLE["single agent<br/>one call"]
+    SINGLE --> OUT
+
+    OUT --> CLI["python -m reviewer URL"]
+    OUT --> API["POST /api/review"]
+    OUT --> GH["GitHub review<br/>opt-in flag, off by default"]
+
+    LLM["LLMClient<br/>temperature 0, pinned model<br/>prompt-hash cache, token-budget throttle"] -.-> PLAN
+    LLM -.-> CORR
+    LLM -.-> IMP
+    LLM -.-> TST
+    LLM -.-> CRITIC
+    LLM -.-> SINGLE
+```
+
+The critic selects comments **by index** rather than rewriting them, so it can
+drop a finding but cannot invent or reword one. Every agent is a separate call
+constrained to a strict JSON schema, at temperature 0 against a pinned model
+name, through an on-disk cache keyed by prompt hash — so a rerun is free and
+reproducible.
+
+### Does the multi-agent design earn its cost?
+
+Measured on a held-out split of seeded-bug pull requests, committed before
+anything was run against it. Full method, limitations and failure analysis in
+[eval/reviewer/REPORT.md](eval/reviewer/REPORT.md).
+
+<!-- RTABLE:holdout_headline -->
+| config | caught | recall | FP / clean PR | FP / bugged PR | calls / PR | tokens / PR | p50 s |
+|---|---|---|---|---|---|---|---|
+| `A-single-diff` | 3/25 | 12.0% | 4.12 | 4.12 | 1.00 | 2,101 | 0.0 |
+| `B-single-context` | 4/25 | 16.0% | 3.12 | 2.12 | 1.00 | 2,305 | 0.3 |
+| `C-multi-context` | 2/25 | 8.0% | 3.25 | 3.84 | 4.36 | 6,331 | 0.3 |
+| `D-multi-no-critic` | 2/25 | 8.0% | 3.00 | 3.32 | 3.36 | 5,610 | 0.3 |
+| `E-multi-no-callers` | 2/25 | 8.0% | 3.62 | 3.24 | 4.03 | 5,033 | 0.2 |
+<!-- /RTABLE:holdout_headline -->
+
+<!-- REVIEWER_VERDICT -->
+`p50 s` is near zero because every prompt in this run was served from the
+on-disk cache — it measures the cache, not the model. `calls / PR` and
+`tokens / PR` are the cost figures that mean something.
+
+**The multi-agent design did not earn its cost, and the honest recommendation
+is to ship the single agent.**
+
+The strongest evidence is not the recall column, it is the paired per-case
+comparison — for each bugged PR, which configs caught it. In the rows pitting
+`B-single-context` against `C-multi-context` and `E-multi-no-callers`, the
+`B only` count is non-zero and the multi-agent count is **zero**: four to five
+LLM calls and roughly 2.7× the tokens bought no bug the single call had not
+already found.
+
+<!-- RTABLE:holdout_paired -->
+| comparison (A vs B) | A only | B only | both | neither |
+|---|---|---|---|---|
+| `A-single-diff` vs `B-single-context` | 1 | 2 | 2 | 20 |
+| `A-single-diff` vs `C-multi-context` | 1 | 0 | 2 | 22 |
+| `A-single-diff` vs `D-multi-no-critic` | 2 | 1 | 1 | 21 |
+| `A-single-diff` vs `E-multi-no-callers` | 1 | 0 | 2 | 22 |
+| `B-single-context` vs `C-multi-context` | 2 | 0 | 2 | 21 |
+| `B-single-context` vs `D-multi-no-critic` | 3 | 1 | 1 | 20 |
+| `B-single-context` vs `E-multi-no-callers` | 2 | 0 | 2 | 21 |
+| `C-multi-context` vs `D-multi-no-critic` | 1 | 1 | 1 | 22 |
+| `C-multi-context` vs `E-multi-no-callers` | 0 | 0 | 2 | 23 |
+| `D-multi-no-critic` vs `E-multi-no-callers` | 1 | 1 | 1 | 22 |
+<!-- /RTABLE:holdout_paired -->
+
+Read the magnitudes with care. A couple of cases out of 25 is well inside
+noise, and the right reading is "no evidence multi-agent helps here", not
+"multi-agent is proven worse". But the cost difference is *not* noise, and
+when a cheaper design matches a more expensive one, the cheaper one ships.
+
+Two caveats matter more than the ranking. The model is a 3B running locally, so
+every config sits near the floor and a small real advantage could hide in this
+noise. And the dominant failure is not localisation but identification: across
+the 25 bugged PRs, more comments landed on the right line while describing the
+wrong problem than there were bugs to find at all. The reviewer is looking in
+the right place and misreading what it sees — a model-capability problem that
+adding agents does not address.
+<!-- /REVIEWER_VERDICT -->
+
+### Using it
+
+```powershell
+python -m reviewer https://github.com/owner/repo/pull/123
+```
+
+Dry-run by default: it prints the comments it would post and exits. Add
+`--post` to publish them as a GitHub review, which asks for typed confirmation
+first unless `--yes` is also given. Reviews are posted with `event: "COMMENT"`,
+never `REQUEST_CHANGES`. `GITHUB_TOKEN` or `GH_TOKEN` is read from the
+environment only, never from a file.
+
+The bundled GitHub Action (`.github/workflows/pr-review.yml`) runs the reviewer
+on a pull request and uploads the comments as an artifact. It holds
+`contents: read`, never passes `--post`, and reports "skipped" when no API key
+is configured — so a fork's PR cannot make it write anything.
+
+---
+
 ## Known limitations
 
 Stated plainly, because each one is a deliberate trade rather than an oversight.
