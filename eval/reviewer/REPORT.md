@@ -76,6 +76,11 @@ which is why `right line, wrong bug` is reported separately below.
 
 ## 3. Headline results
 
+Read `calls / PR` and `tokens / PR` as the cost, not `p50 s`: every prompt in
+this run was served from the on-disk response cache, so the latency column
+measures the cache rather than the model. §8 gives the live-call counts that
+say so.
+
 <!-- RTABLE:holdout_headline -->
 | config | caught | recall | FP / clean PR | FP / bugged PR | calls / PR | tokens / PR | p50 s |
 |---|---|---|---|---|---|---|---|
@@ -323,11 +328,30 @@ simply by writing fewer comments in the first place.
 | `E-multi-no-callers` | 4.03 | 0.06 | 5,033 | 0.2 | 3.4 | 3.42 |
 <!-- /RTABLE:holdout_cost -->
 
-`live calls / PR` is below `calls / PR` wherever the on-disk response cache
-served a prompt that had been seen before. Latency is wall time per PR
-including cached calls, so a config whose prompts were already cached shows a
-latency that reflects the cache, not the model — the `live calls` column is
-what says whether a latency figure means anything.
+**`live calls / PR` is 0.00–0.15 across every config, so the latency columns
+are not a measurement of this reviewer.** They are a measurement of reading
+JSON off a local disk. The run was deliberately cache-served — that is what
+made it free to repeat after each harness fix — and the honest consequence is
+that this report has no latency figure for the model. It is not reported as
+one.
+
+Clearing the cache first produces real numbers:
+
+```powershell
+Remove-Item -Recurse -Force .reviewer_cache
+python eval/reviewer/run_reviewer_eval.py --split holdout
+```
+
+The cost comparison does not depend on it. `calls / PR` and `tokens / PR` are
+counted from each response's own usage figures, not timed, so they are
+unaffected by caching — and for a hosted model they are the cost that matters,
+since latency there is dominated by the provider's queue rather than by this
+code. Multi-agent costs 3.4–4.4 calls and 5,000–6,300 tokens per pull request
+against 1 call and ~2,100–2,300 tokens, which is the comparison the verdict
+rests on.
+
+`comments / PR` is worth reading next to §7: the configs are producing 2.6–4.2
+comments on an average pull request, bugged or not.
 
 ---
 
@@ -377,6 +401,13 @@ next unit of effort on the prompt rather than on the architecture.
 Dev is where the prompts were tuned, so its numbers are not evidence about
 generalisation. It is here because a large dev/holdout gap is itself worth
 seeing, and because both splits were re-run under identical code (D11).
+
+> **Pending.** The dev split is being re-run under the fixed parser so both
+> splits are measured by identical code (D11). The previous dev numbers were
+> produced before that fix and before the completion cap was raised, so they
+> are not comparable to the holdout above and are deliberately not shown here.
+> These tables fill in from `summary-dev.json` via
+> `python eval/reviewer/render_report.py --split dev --inject`.
 
 <!-- RTABLE:dev_headline -->
 <!-- /RTABLE:dev_headline -->
