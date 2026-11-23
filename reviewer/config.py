@@ -28,6 +28,25 @@ REVIEWER_LLM_MODEL = os.environ.get("REVIEWER_LLM_MODEL", "qwen2.5-coder:3b")
 # Zero, always. A review that changes between runs cannot be evaluated.
 REVIEWER_TEMPERATURE = float(os.environ.get("REVIEWER_TEMPERATURE", "0"))
 
+# The reviewer's own completion cap, separate from the Q&A app's 800.
+#
+# 800 was silently destroying the holdout. A reasoning model spends completion
+# budget on reasoning *before* it writes anything, and those tokens count
+# against max_tokens, so a long prompt can exhaust the cap and return
+# content="" with finish_reason="length". Measured on the first Groq holdout:
+# 41 of 116 cached openai/gpt-oss-120b responses came back empty, and every
+# single one reported completion_tokens of exactly 800. The reviewer was not
+# failing to find bugs - it was being cut off before it could name one.
+#
+# 2500 leaves room for the reasoning plus a JSON object of several comments.
+REVIEWER_MAX_TOKENS = int(os.environ.get("REVIEWER_MAX_TOKENS", "2500"))
+
+# Reasoning models on OpenAI-compatible endpoints accept this; those that do
+# not ignore an unknown field. "low" keeps the reasoning short, which both
+# fits the budget above and cuts the token cost per review. Empty disables it,
+# which is right for a model that would reject the field outright.
+REVIEWER_REASONING_EFFORT = os.environ.get("REVIEWER_REASONING_EFFORT", "low")
+
 REVIEWER_CACHE_DIR = Path(
     os.environ.get("REVIEWER_CACHE_DIR", str(PROJECT_ROOT / ".reviewer_cache"))
 )
@@ -40,7 +59,37 @@ REVIEWER_USAGE_LOG = Path(
 # for a hosted free tier, where a steady trickle gets through and a burst 429s.
 REVIEWER_MIN_CALL_INTERVAL_S = float(os.environ.get("REVIEWER_MIN_CALL_INTERVAL_S", "0"))
 
-REVIEWER_MAX_RETRIES = int(os.environ.get("REVIEWER_MAX_RETRIES", "4"))
+# A fixed interval between calls is the wrong shape of limit for a hosted tier.
+# Groq's free tier for openai/gpt-oss-120b reports, in its own response headers:
+#
+#   x-ratelimit-limit-requests: 1000      (per day - never the binding one here)
+#   x-ratelimit-limit-tokens:   8000      (per minute - this is what bites)
+#
+# A single-agent review costs ~2.3-3.4k tokens, so one call per PR stays under
+# 8k/min on its own. A five-call multi-agent review costs 15-30k, which blows a
+# one-minute bucket three times over however the calls are spaced. The first
+# holdout attempt learnt this the expensive way: configs A and B completed with
+# 86/86 calls succeeding, then config C hit 55 hard 429 failures out of 98.
+#
+# So the throttle is token-aware: the client tracks what it has spent in a
+# rolling 60-second window and waits for room before spending more. 0 disables
+# it, which is right for a local model.
+REVIEWER_TOKENS_PER_MINUTE = int(os.environ.get("REVIEWER_TOKENS_PER_MINUTE", "8000"))
+
+# Spend only this fraction of the stated ceiling. The pre-call estimate cannot
+# be exact - the server counts tokens its own way, and gpt-oss models bill
+# reasoning tokens that never appear in the response - so the budget needs slack
+# or the estimate's error lands on the limit itself.
+REVIEWER_RATE_HEADROOM = float(os.environ.get("REVIEWER_RATE_HEADROOM", "0.8"))
+
+# Six, not four. With a per-minute token bucket the right response to a 429 is
+# to wait out the window, and four attempts capped at 30s could only ever wait
+# ~30s in total - less than half a window, so the call was abandoned while the
+# quota it needed was still refilling.
+REVIEWER_MAX_RETRIES = int(os.environ.get("REVIEWER_MAX_RETRIES", "6"))
+
+# Longest single backoff sleep. One full token window plus slack.
+REVIEWER_MAX_BACKOFF_S = float(os.environ.get("REVIEWER_MAX_BACKOFF_S", "90"))
 
 # --- context budget ---------------------------------------------------------
 #

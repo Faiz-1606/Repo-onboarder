@@ -187,11 +187,46 @@ def score_case(
 
 
 # --- metrics ----------------------------------------------------------------
+#
+# An error is not a miss. These markers mark a failure of the *infrastructure*
+# between the reviewer and the model - a refused call, a dropped connection -
+# as opposed to a failure of the reviewer itself.
+#
+# The distinction is load-bearing. A case whose LLM calls were refused produces
+# no comments, and scoring that as "the reviewer did not find the bug" would
+# report a rate-limit as a quality result. The first holdout attempt made the
+# danger concrete: configs A and B completed with every call succeeding, then
+# config C lost 55 of 98 calls to HTTP 429 on a free-tier token ceiling. Had
+# those cases been scored, multi-agent would have looked far worse than it is,
+# from a number that measured a quota rather than a reviewer.
+#
+# So an affected case is reported as *unmeasured* and left out of recall
+# entirely, rather than being counted either way.
+INFRA_ERROR_MARKERS = (
+    "HTTP 429",
+    "HTTP 5",
+    "ConnectError",
+    "ConnectTimeout",
+    "ReadTimeout",
+    "RequestError",
+    "exhausted retries",
+    "malformed response",
+    "judge error",
+)
+
+# "no changed units could be mapped from the diff" is deliberately NOT in that
+# list: that is the reviewer genuinely failing to see the code, which is a real
+# miss and must stay in the denominator.
+
+
+def infra_failed(errors: list[str]) -> bool:
+    return any(marker in error for error in errors for marker in INFRA_ERROR_MARKERS)
 
 
 def summarise(records: list[dict]) -> dict:
-    bugged = [r for r in records if r["bug_type"]]
-    clean = [r for r in records if not r["bug_type"]]
+    measured = [r for r in records if not r.get("infra_failed")]
+    bugged = [r for r in measured if r["bug_type"]]
+    clean = [r for r in measured if not r["bug_type"]]
 
     def rate(rows, key="caught"):
         return round(sum(1 for r in rows if r[key]) / len(rows), 4) if rows else None
@@ -221,6 +256,11 @@ def summarise(records: list[dict]) -> dict:
 
     return {
         "n_cases": len(records),
+        # Cost and latency are averaged over measured cases too: a case whose
+        # calls were refused records 0 tokens, which would drag the mean down
+        # and make a throttled config look cheap.
+        "n_measured": len(measured),
+        "n_unmeasured": len(records) - len(measured),
         "n_bugged": len(bugged),
         "n_clean": len(clean),
         "bugs_caught": sum(1 for r in bugged if r["caught"]),
@@ -232,14 +272,14 @@ def summarise(records: list[dict]) -> dict:
         "clean_prs_with_zero_comments": sum(
             1 for r in clean if r["n_comments"] == 0
         ),
-        "comments_per_pr": mean([r["n_comments"] for r in records]),
+        "comments_per_pr": mean([r["n_comments"] for r in measured]),
         "located_but_wrong_bug_total": sum(r["located_but_wrong_bug"] for r in bugged),
-        "llm_calls_per_pr": mean([r["usage"]["calls"] for r in records]),
-        "live_calls_per_pr": mean([r["usage"]["live_calls"] for r in records]),
-        "tokens_per_pr": mean([r["usage"]["total_tokens"] for r in records]),
+        "llm_calls_per_pr": mean([r["usage"]["calls"] for r in measured]),
+        "live_calls_per_pr": mean([r["usage"]["live_calls"] for r in measured]),
+        "tokens_per_pr": mean([r["usage"]["total_tokens"] for r in measured]),
         "latency_p50_s": round(statistics.median(
-            [r["wall_seconds"] for r in records]), 2) if records else 0.0,
-        "latency_p95_s": p95([r["wall_seconds"] for r in records]),
+            [r["wall_seconds"] for r in measured]), 2) if measured else 0.0,
+        "latency_p95_s": p95([r["wall_seconds"] for r in measured]),
         "cases_with_errors": sum(1 for r in records if r["errors"]),
         "cases_with_no_units": sum(
             1 for r in records if "no changed units" in " ".join(r["errors"])
@@ -248,14 +288,23 @@ def summarise(records: list[dict]) -> dict:
 
 
 def paired(a: list[dict], b: list[dict]) -> dict:
-    """Per-bugged-case win/loss on catching the bug."""
+    """Per-bugged-case win/loss on catching the bug.
+
+    A pair is dropped unless BOTH sides were measured. Comparing a config that
+    ran against one whose calls were refused is not a comparison of the two
+    designs, and counting it as a win for the one that ran would be the worst
+    kind of wrong number: directional, plausible, and purely an artefact.
+    """
     by_id_b = {r["id"]: r for r in b}
-    wins = losses = both = neither = 0
+    wins = losses = both = neither = unmeasured = 0
     for record in a:
         if not record["bug_type"]:
             continue
         other = by_id_b.get(record["id"])
         if other is None:
+            continue
+        if record.get("infra_failed") or other.get("infra_failed"):
+            unmeasured += 1
             continue
         if record["caught"] and not other["caught"]:
             wins += 1
@@ -265,7 +314,8 @@ def paired(a: list[dict], b: list[dict]) -> dict:
             both += 1
         else:
             neither += 1
-    return {"wins": wins, "losses": losses, "both": both, "neither": neither}
+    return {"wins": wins, "losses": losses, "both": both, "neither": neither,
+            "unmeasured": unmeasured}
 
 
 # --- run --------------------------------------------------------------------
@@ -343,23 +393,44 @@ def main() -> int:
                 "candidates_before_critic": result.candidates_before_critic,
                 "usage": result.usage, "wall_seconds": round(result.wall_seconds, 2),
                 "errors": result.errors,
+                # The judge is an LLM call too, so a refused judge call is just
+                # as capable of turning a real catch into a recorded miss. Its
+                # failures arrive in the judgement's "why" field, prefixed
+                # "judge error:", which INFRA_ERROR_MARKERS matches.
+                "infra_failed": infra_failed(
+                    result.errors + [j["why"] for j in scored.get("judged", [])]
+                ),
                 **scored,
             })
 
-            flag = "HIT " if scored["caught"] else ("fp" if scored["false_positives"] else "--")
+            if records[-1]["infra_failed"]:
+                flag = "SKIP"  # not measured: the calls were refused
+            elif scored["caught"]:
+                flag = "HIT "
+            elif scored["false_positives"]:
+                flag = "fp"
+            else:
+                flag = "--"
             print(f"  [{position}/{len(cases)}] {case.id:34} {flag} "
                   f"comments={len(comments)} calls={result.usage['calls']} "
                   f"{result.wall_seconds:5.1f}s", flush=True)
 
+            # Written per case, not per config. The first holdout attempt was
+            # killed 16 cases into config C and every one of them was lost,
+            # because the file was only written once the config finished.
+            results_path = RESULTS_DIR / f"{name}-{args.split}.jsonl"
+            results_path.write_text(
+                "\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8"
+            )
+
         all_records[name] = records
         summaries[name] = summarise(records)
-        (RESULTS_DIR / f"{name}-{args.split}.jsonl").write_text(
-            "\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8"
-        )
         s = summaries[name]
+        unmeasured = f", UNMEASURED {s['n_unmeasured']}" if s["n_unmeasured"] else ""
         print(f"  => recall {s['recall']} ({s['bugs_caught']}/{s['n_bugged']}), "
               f"fp/clean {s['fp_per_clean_pr']}, calls/PR {s['llm_calls_per_pr']}, "
               f"tokens/PR {s['tokens_per_pr']}, "
+              f"waited {client.waited_s}s for quota{unmeasured}, "
               f"config wall {time.perf_counter() - started_config:.0f}s", flush=True)
         print(flush=True)
 

@@ -24,6 +24,7 @@ import json
 import os
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -32,15 +33,19 @@ import httpx
 from backend.config import (
     LLM_API_KEY,
     LLM_BASE_URL,
-    LLM_MAX_TOKENS,
     LLM_TIMEOUT_SECONDS,
 )
 from reviewer.config import (
     REVIEWER_CACHE_DIR,
     REVIEWER_LLM_MODEL,
+    REVIEWER_MAX_BACKOFF_S,
     REVIEWER_MAX_RETRIES,
+    REVIEWER_MAX_TOKENS,
     REVIEWER_MIN_CALL_INTERVAL_S,
+    REVIEWER_RATE_HEADROOM,
+    REVIEWER_REASONING_EFFORT,
     REVIEWER_TEMPERATURE,
+    REVIEWER_TOKENS_PER_MINUTE,
     REVIEWER_USAGE_LOG,
 )
 
@@ -101,10 +106,33 @@ class UsageTally:
         }
 
 
-def cache_key(model: str, temperature: float, system: str, user: str) -> str:
+def cache_key(
+    model: str,
+    temperature: float,
+    system: str,
+    user: str,
+    max_tokens: int = 0,
+    reasoning_effort: str = "",
+) -> str:
+    """Hash everything that changes the answer.
+
+    max_tokens and reasoning_effort are in here for the same reason the model
+    name is: they change what comes back. A 800-token cap returned an empty
+    response for a long prompt where 2500 returns a full review, so serving one
+    budget's answer for another budget's question would hide exactly the defect
+    that made the first holdout attempt worthless.
+    """
     digest = hashlib.sha256()
     for part in (model, f"{temperature:.3f}", system, user):
         digest.update(part.encode("utf-8"))
+        digest.update(b"\x1f")
+    # Appended rather than inserted, so a default call still hashes as before
+    # for anything that does not set them.
+    if max_tokens:
+        digest.update(f"max_tokens={max_tokens}".encode("utf-8"))
+        digest.update(b"\x1f")
+    if reasoning_effort:
+        digest.update(f"reasoning_effort={reasoning_effort}".encode("utf-8"))
         digest.update(b"\x1f")
     return digest.hexdigest()
 
@@ -127,6 +155,11 @@ class LLMClient:
         usage_log: Path | None = REVIEWER_USAGE_LOG,
         base_url: str = LLM_BASE_URL,
         api_key: str = LLM_API_KEY,
+        tokens_per_minute: int = REVIEWER_TOKENS_PER_MINUTE,
+        rate_headroom: float = REVIEWER_RATE_HEADROOM,
+        max_backoff_s: float = REVIEWER_MAX_BACKOFF_S,
+        max_tokens: int = REVIEWER_MAX_TOKENS,
+        reasoning_effort: str = REVIEWER_REASONING_EFFORT,
     ) -> None:
         self.model = model
         self.temperature = temperature
@@ -137,9 +170,19 @@ class LLMClient:
         self.usage_log = Path(usage_log) if usage_log else None
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
+        self.tokens_per_minute = tokens_per_minute
+        self.rate_headroom = rate_headroom
+        self.max_backoff_s = max_backoff_s
+        self.max_tokens = max_tokens
+        self.reasoning_effort = reasoning_effort
 
         self._last_call_at = 0.0
         self._lock = threading.Lock()
+        # (monotonic timestamp, tokens) for every live call in the last minute.
+        # Mutable lists, not tuples: the entry is written with an estimate and
+        # corrected to the server's own count once the response arrives.
+        self._spent: deque[list[float]] = deque()
+        self._waited_s = 0.0
 
     # --- cache ------------------------------------------------------------
 
@@ -198,6 +241,57 @@ class LLMClient:
                 time.sleep(wait)
             self._last_call_at = time.monotonic()
 
+    # --- token budget -----------------------------------------------------
+
+    @staticmethod
+    def estimate_tokens(system: str, user: str, max_tokens: int) -> int:
+        """Conservative guess at what a call will cost, before making it.
+
+        Four characters per token is the usual rule of thumb for English and
+        close enough for source code. The completion is counted at its cap
+        rather than its likely length: over-estimating costs a little waiting,
+        while under-estimating costs a 429, and only one of those loses data.
+        """
+        return (len(system) + len(user)) // 4 + max_tokens
+
+    def _reserve(self, estimate: int) -> list[float]:
+        """Wait until `estimate` tokens fit in the rolling minute, then claim them.
+
+        Returns the ledger entry, so the caller can correct it to the real
+        figure once the server reports one.
+        """
+        if self.tokens_per_minute <= 0:
+            return [time.monotonic(), 0]
+        budget = self.tokens_per_minute * self.rate_headroom
+        while True:
+            with self._lock:
+                now = time.monotonic()
+                while self._spent and now - self._spent[0][0] >= 60.0:
+                    self._spent.popleft()
+                used = sum(entry[1] for entry in self._spent)
+                # `not self._spent` is the escape hatch: a single call larger
+                # than the whole budget can never fit, and must be allowed
+                # through on an empty window rather than waiting forever.
+                if used + estimate <= budget or not self._spent:
+                    entry = [now, float(estimate)]
+                    self._spent.append(entry)
+                    return entry
+                wait = 60.0 - (now - self._spent[0][0])
+            wait = max(0.5, min(60.0, wait))
+            self._waited_s += wait
+            time.sleep(wait)
+
+    def _settle(self, entry: list[float], actual: int) -> None:
+        """Replace the reservation's estimate with the server's own count."""
+        if actual > 0:
+            with self._lock:
+                entry[1] = float(actual)
+
+    @property
+    def waited_s(self) -> float:
+        """Seconds spent waiting for token budget. Reported, not guessed at."""
+        return round(self._waited_s, 1)
+
     # --- the call ---------------------------------------------------------
 
     def complete(
@@ -205,9 +299,13 @@ class LLMClient:
         system: str,
         user: str,
         agent: str = "unknown",
-        max_tokens: int = LLM_MAX_TOKENS,
+        max_tokens: int | None = None,
     ) -> LLMResult:
-        key = cache_key(self.model, self.temperature, system, user)
+        max_tokens = max_tokens or self.max_tokens
+        key = cache_key(
+            self.model, self.temperature, system, user,
+            max_tokens, self.reasoning_effort,
+        )
         cached = self._read_cache(key)
         if cached is not None:
             self._log_usage(agent, cached, key)
@@ -225,10 +323,16 @@ class LLMClient:
                 {"role": "user", "content": user},
             ],
         }
+        if self.reasoning_effort:
+            # Endpoints that do not know the field ignore it; one that rejects
+            # it outright is handled by setting REVIEWER_REASONING_EFFORT="".
+            body["reasoning_effort"] = self.reasoning_effort
 
         last_error = ""
+        estimate = self.estimate_tokens(system, user, max_tokens)
         for attempt in range(1, self.max_retries + 1):
             self._throttle()
+            reservation = self._reserve(estimate)
             started = time.perf_counter()
             try:
                 response = httpx.post(
@@ -246,9 +350,22 @@ class LLMClient:
 
             if response.status_code == 429 or response.status_code >= 500:
                 last_error = f"HTTP {response.status_code}"
+                # A refused call spent no tokens, so zero the reservation -
+                # otherwise a run of 429s would throttle the client against
+                # quota it never actually used. Zeroing in place rather than
+                # removing the entry avoids matching a different call that
+                # happens to hold an equal [timestamp, tokens] pair.
+                with self._lock:
+                    reservation[1] = 0.0
                 # Honour Retry-After when the server sends one; a hosted tier
-                # usually knows better than an exponential guess.
-                self._backoff(attempt, response.headers.get("Retry-After"))
+                # usually knows better than an exponential guess. Groq also
+                # sends x-ratelimit-reset-tokens, which is the same thing for
+                # a token bucket, so fall back to it.
+                self._backoff(
+                    attempt,
+                    response.headers.get("Retry-After")
+                    or response.headers.get("x-ratelimit-reset-tokens"),
+                )
                 continue
 
             if response.status_code >= 400:
@@ -272,13 +389,41 @@ class LLMClient:
                 self._log_usage(agent, result, key)
                 return result
 
+            finish = (payload.get("choices") or [{}])[0].get("finish_reason")
+            completion = int(usage.get("completion_tokens") or 0)
+
+            if not text.strip():
+                # A 200 with no content is still a failed call, and caching it
+                # would make the failure permanent and free - the worst
+                # possible combination. It is usually a reasoning model that
+                # spent the whole completion budget thinking, which the
+                # finish_reason confirms, so say so rather than logging a bare
+                # "empty".
+                reason = (
+                    f"empty response (finish_reason={finish}, "
+                    f"completion_tokens={completion})"
+                )
+                if finish == "length":
+                    reason += " - raise REVIEWER_MAX_TOKENS"
+                result = LLMResult(
+                    text="", prompt_tokens=int(usage.get("prompt_tokens") or 0),
+                    completion_tokens=completion, latency_s=elapsed,
+                    attempts=attempt, error=reason,
+                )
+                self._settle(reservation, result.total_tokens)
+                self._log_usage(agent, result, key)
+                return result
+
             result = LLMResult(
                 text=text,
                 prompt_tokens=int(usage.get("prompt_tokens") or 0),
-                completion_tokens=int(usage.get("completion_tokens") or 0),
+                completion_tokens=completion,
                 latency_s=elapsed,
                 attempts=attempt,
             )
+            # The ledger now holds the server's own count rather than the
+            # estimate, so the next reservation is measured against reality.
+            self._settle(reservation, result.total_tokens)
             self._write_cache(key, result, system, user)
             self._log_usage(agent, result, key)
             return result
@@ -288,14 +433,51 @@ class LLMClient:
         self._log_usage(agent, result, key)
         return result
 
+    @staticmethod
+    def parse_wait(raw: str | None) -> float | None:
+        """Read a server's stated wait, in either shape these headers use.
+
+        Retry-After is plain seconds ("12"). Groq's x-ratelimit-reset-* are
+        Go-style durations ("547ms", "1m26.4s", "2.5s"), which float() cannot
+        read, so an unparsed value used to fall through to a blind exponential
+        guess - the whole point of the header being to replace the guess.
+        """
+        if not raw:
+            return None
+        text = raw.strip().lower()
+        try:
+            return float(text)
+        except ValueError:
+            pass
+        total = 0.0
+        number = ""
+        matched = False
+        index = 0
+        while index < len(text):
+            char = text[index]
+            if char.isdigit() or char == ".":
+                number += char
+                index += 1
+                continue
+            unit = text[index:index + 2] if text[index:index + 2] == "ms" else char
+            factor = {"ms": 0.001, "s": 1.0, "m": 60.0, "h": 3600.0}.get(unit)
+            if factor is None or not number:
+                return None
+            total += float(number) * factor
+            matched = True
+            number = ""
+            index += len(unit)
+        return total if matched and not number else None
+
     def _backoff(self, attempt: int, retry_after: str | None) -> None:
-        if retry_after:
-            try:
-                time.sleep(min(60.0, float(retry_after)))
-                return
-            except ValueError:
-                pass
-        time.sleep(min(30.0, 2.0 ** attempt))
+        stated = self.parse_wait(retry_after)
+        if stated is not None:
+            # A token bucket can report a sub-second reset while still
+            # refusing the call, so never sleep less than the exponential
+            # floor - otherwise a "547ms" header becomes a tight retry loop.
+            time.sleep(min(self.max_backoff_s, max(stated, 2.0 ** attempt)))
+            return
+        time.sleep(min(self.max_backoff_s, 2.0 ** attempt))
 
     # --- usage log --------------------------------------------------------
 
@@ -327,4 +509,9 @@ def describe_backend() -> dict:
         "temperature": REVIEWER_TEMPERATURE,
         "api_key_present": bool(LLM_API_KEY),
         "min_call_interval_s": REVIEWER_MIN_CALL_INTERVAL_S,
+        # Both of these change what comes back, so the report states them
+        # rather than leaving a reader to assume a default.
+        "max_tokens": REVIEWER_MAX_TOKENS,
+        "reasoning_effort": REVIEWER_REASONING_EFFORT or "(not sent)",
+        "tokens_per_minute_budget": REVIEWER_TOKENS_PER_MINUTE,
     }
