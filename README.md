@@ -154,6 +154,7 @@ Each question is answered fresh. There is no server-side conversation memory.
 | `POST /index` | `{repo_url}` → `{session_id, status: "indexing"}` |
 | `GET /index/{session_id}` | Poll target → `{status, stats, error}`; 404 if unknown |
 | `POST /chat` | `{session_id, question, top_k?}` → `{answer, route, code_hits, commit_hits}`; 400 if not ready |
+| `POST /api/review` | `{pr_url, config?, session_id?}` → `{comments, config, usage, had_repo_context}`; 400 on an unknown config. Dry-run only — this route never posts to GitHub |
 | `GET /health` | Liveness probe |
 
 ```bash
@@ -499,6 +500,12 @@ Dry-run by default: it prints the comments it would post and exits. Add
 first unless `--yes` is also given. Reviews are posted with `event: "COMMENT"`,
 never `REQUEST_CHANGES`. `GITHUB_TOKEN` or `GH_TOKEN` is read from the
 environment only, never from a file.
+
+The default config is `B-single-context` — the single agent — because that is
+what the evaluation above recommends. `--config C-multi-context` still runs the
+full planner/specialists/critic pipeline if you want to compare for yourself,
+and `--index` points it at an existing Qdrant store so it has caller, callee
+and test context to work with; without it the reviewer sees the diff alone.
 
 The bundled GitHub Action (`.github/workflows/pr-review.yml`) runs the reviewer
 on a pull request and uploads the comments as an artifact. It holds

@@ -57,9 +57,11 @@ class HealthResponse(BaseModel):
 
 class ReviewRequest(BaseModel):
     pr_url: str = Field(min_length=1)
-    # Which design to run. Defaults to the one the eval recommends; see
-    # eval/reviewer/REPORT.md for why that is not always the multi-agent one.
-    config: str = "C-multi-context"
+    # Which design to run. Defaults to the one the eval recommends, which is
+    # NOT the multi-agent one: on the held-out split the multi-agent configs
+    # caught no bug that this single call missed, at ~2.7x the tokens. See
+    # eval/reviewer/REPORT.md.
+    config: str = "B-single-context"
     # When given and already indexed, the session's repo supplies caller,
     # callee and test context. Without it the reviewer sees the diff alone.
     session_id: str | None = None

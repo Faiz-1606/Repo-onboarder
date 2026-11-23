@@ -112,7 +112,8 @@ def snippet_for(case_id: str, cases_by_id: dict, gold_start: int) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", default="holdout")
-    parser.add_argument("--config", default="C-multi-context")
+    # The config whose judgements actually matter is the one being shipped.
+    parser.add_argument("--config", default="B-single-context")
     args = parser.parse_args()
 
     records = load_records(args.split, args.config)

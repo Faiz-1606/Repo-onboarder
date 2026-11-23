@@ -66,7 +66,11 @@ def main(argv: list[str] | None = None) -> int:
         prog="python -m reviewer", description=__doc__.splitlines()[0]
     )
     parser.add_argument("pr_url", help="GitHub pull request URL")
-    parser.add_argument("--config", default="C-multi-context", choices=list(CONFIGS))
+    # B, not C. On the held-out split the multi-agent configs caught no bug
+    # this single call missed, at ~2.7x the tokens (eval/reviewer/REPORT.md).
+    parser.add_argument("--config", default="B-single-context", choices=list(CONFIGS),
+                        help="reviewer design; the default is the one the eval "
+                             "recommends, which is not the multi-agent one")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument("--post", action="store_true",
                         help="post the review to GitHub (needs GITHUB_TOKEN)")

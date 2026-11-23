@@ -56,6 +56,11 @@ jobs:
               | tee reviewer-output/skipped.txt
             exit 0
           fi
+          # Two invocations, one machine-readable and one for the job summary.
+          # The second costs no tokens: both runs share .reviewer_cache/ in the
+          # working directory, the prompts are identical, and the client is a
+          # write-through cache at temperature 0 - so every call in the second
+          # run is a cache hit. Do not "optimise" that directory away.
           python -m reviewer "${{ github.event.pull_request.html_url }}" \
             --json > reviewer-output/review.json
           python -m reviewer "${{ github.event.pull_request.html_url }}" \
