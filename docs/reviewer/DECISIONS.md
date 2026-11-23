@@ -174,3 +174,39 @@ eval measured fastapi's vocabulary at 9969 terms with 59% dropped. A rare
 symbol cut by that cap would be unreachable through this path even though its
 `calls` edge exists. Dense embeddings never produce a zero vector and so never
 hit this; it is specific to the TF-IDF reviewer index chosen in D6.
+
+---
+
+## D8. Supersedes D1: the holdout runs on Groq, dev ran on a local 3B
+
+D1 said no API key existed and the eval would run on a local model. A key was
+supplied afterwards, so the position is now:
+
+| split | backend | model | why |
+|---|---|---|---|
+| dev | local Ollama | `qwen2.5-coder:3b` | no key existed when dev was run; prompts were tuned here |
+| holdout | Groq | `openai/gpt-oss-120b` | key supplied; the strongest model available on the account |
+
+**The requested model did not exist.** `llama-3.3-70b-versatile` returned
+`model_not_found` - the key authenticated fine, Groq had simply rotated it off
+the account. `GET /models` returned 11 models, of which three were usable chat
+models with a workable context window: `openai/gpt-oss-120b`,
+`openai/gpt-oss-20b` and `qwen/qwen3.8-27b`. All three correctly identified a
+deleted null check on a probe; `gpt-oss-120b` was the most precise (it named
+`AttributeError` and the exact line, where qwen said `TypeError`), at 1.5s, so
+it was chosen.
+
+**What this does to the comparison.** Dev and holdout numbers are **not
+comparable to each other** - they are different models. Within the holdout,
+every config sees the same model, same temperature, same context, so the
+between-config comparison there is sound and is the one the verdict rests on.
+The dev numbers keep their own value as the record of what prompt tuning was
+done and on what, which is what keeps the holdout honest.
+
+**Prompts were frozen before the holdout ran** and were not touched after the
+model changed. Tuning them for `gpt-oss-120b` would have made the holdout a
+second dev set.
+
+**Cost.** The response cache keys on the model name, so switching invalidated
+every cached 3B response and the holdout paid full price. That is deliberate:
+serving a 3B answer to a 120B question would silently corrupt the comparison.

@@ -1,0 +1,1 @@
+{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "```json\n{\n  \"match\": false,\n  \"why\": \"The review comment is about deleted headers, not about swapping arguments to `buildRequestInitFromRequest`.\"\n}\n```", "prompt_tokens": 272, "completion_tokens": 39, "latency_s": 3.304, "system_sha": "42eec82e312822cf", "user_sha": "d5d1b6b2987c6a03"}

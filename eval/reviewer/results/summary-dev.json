@@ -9,77 +9,422 @@
   },
   "match_tolerance_lines": 3,
   "case_counts": {
-    "total": 8,
-    "bugged": 7,
-    "clean": 1,
+    "total": 43,
+    "bugged": 35,
+    "clean": 8,
     "by_bug_type": {
-      "swapped_arguments": 1,
-      "wrong_comparison_operator": 1,
-      "wrong_variable": 2,
-      "clean": 1,
-      "deleted_error_handling": 1,
-      "signature_change": 2
+      "swapped_arguments": 6,
+      "wrong_comparison_operator": 5,
+      "wrong_variable": 5,
+      "clean": 8,
+      "deleted_error_handling": 5,
+      "signature_change": 5,
+      "removed_null_check": 5,
+      "off_by_one": 4
     },
     "by_repo": {
-      "requests": 8
+      "requests": 10,
+      "flask": 14,
+      "fastapi": 10,
+      "hono": 9
     },
     "by_language": {
-      "python": 8
+      "python": 34,
+      "typescript": 9
     }
   },
   "configs": {
-    "C-multi-context": {
-      "n_cases": 8,
-      "n_bugged": 7,
-      "n_clean": 1,
-      "bugs_caught": 1,
-      "recall": 0.1429,
+    "A-single-diff": {
+      "n_cases": 43,
+      "n_bugged": 35,
+      "n_clean": 8,
+      "bugs_caught": 4,
+      "recall": 0.1143,
       "by_bug_type": {
         "deleted_error_handling": {
-          "n": 1,
+          "n": 5,
           "caught": 1,
-          "recall": 1.0
+          "recall": 0.2
+        },
+        "off_by_one": {
+          "n": 4,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "removed_null_check": {
+          "n": 5,
+          "caught": 2,
+          "recall": 0.4
         },
         "signature_change": {
-          "n": 2,
+          "n": 5,
           "caught": 0,
           "recall": 0.0
         },
         "swapped_arguments": {
-          "n": 1,
+          "n": 6,
           "caught": 0,
           "recall": 0.0
         },
         "wrong_comparison_operator": {
-          "n": 1,
+          "n": 5,
           "caught": 0,
           "recall": 0.0
         },
         "wrong_variable": {
-          "n": 2,
+          "n": 5,
+          "caught": 1,
+          "recall": 0.2
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 28,
+          "recall": 0.1429
+        },
+        "typescript": {
+          "n": 7,
+          "recall": 0.0
+        }
+      },
+      "fp_per_clean_pr": 3.38,
+      "fp_per_bugged_pr": 3.31,
+      "clean_prs_with_zero_comments": 1,
+      "comments_per_pr": 3.42,
+      "located_but_wrong_bug_total": 24,
+      "llm_calls_per_pr": 1.0,
+      "live_calls_per_pr": 1.0,
+      "tokens_per_pr": 1800.63,
+      "latency_p50_s": 8.08,
+      "latency_p95_s": 18.06,
+      "cases_with_errors": 7,
+      "cases_with_no_units": 0
+    },
+    "B-single-context": {
+      "n_cases": 43,
+      "n_bugged": 35,
+      "n_clean": 8,
+      "bugs_caught": 2,
+      "recall": 0.0571,
+      "by_bug_type": {
+        "deleted_error_handling": {
+          "n": 5,
+          "caught": 1,
+          "recall": 0.2
+        },
+        "off_by_one": {
+          "n": 4,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "removed_null_check": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "signature_change": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "swapped_arguments": {
+          "n": 6,
+          "caught": 1,
+          "recall": 0.1667
+        },
+        "wrong_comparison_operator": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "wrong_variable": {
+          "n": 5,
           "caught": 0,
           "recall": 0.0
         }
       },
       "by_language": {
         "python": {
+          "n": 28,
+          "recall": 0.0357
+        },
+        "typescript": {
           "n": 7,
           "recall": 0.1429
         }
       },
-      "fp_per_clean_pr": 1.0,
-      "fp_per_bugged_pr": 2.29,
-      "clean_prs_with_zero_comments": 0,
-      "comments_per_pr": 2.25,
-      "located_but_wrong_bug_total": 1,
-      "llm_calls_per_pr": 3.38,
-      "live_calls_per_pr": 3.38,
-      "tokens_per_pr": 4252.12,
-      "latency_p50_s": 14.93,
-      "latency_p95_s": 31.55,
-      "cases_with_errors": 0,
+      "fp_per_clean_pr": 1.88,
+      "fp_per_bugged_pr": 2.43,
+      "clean_prs_with_zero_comments": 1,
+      "comments_per_pr": 2.37,
+      "located_but_wrong_bug_total": 26,
+      "llm_calls_per_pr": 1.0,
+      "live_calls_per_pr": 1.0,
+      "tokens_per_pr": 2538.7,
+      "latency_p50_s": 7.49,
+      "latency_p95_s": 15.9,
+      "cases_with_errors": 10,
+      "cases_with_no_units": 0
+    },
+    "C-multi-context": {
+      "n_cases": 43,
+      "n_bugged": 35,
+      "n_clean": 8,
+      "bugs_caught": 2,
+      "recall": 0.0571,
+      "by_bug_type": {
+        "deleted_error_handling": {
+          "n": 5,
+          "caught": 2,
+          "recall": 0.4
+        },
+        "off_by_one": {
+          "n": 4,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "removed_null_check": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "signature_change": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "swapped_arguments": {
+          "n": 6,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "wrong_comparison_operator": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "wrong_variable": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 28,
+          "recall": 0.0714
+        },
+        "typescript": {
+          "n": 7,
+          "recall": 0.0
+        }
+      },
+      "fp_per_clean_pr": 1.62,
+      "fp_per_bugged_pr": 2.94,
+      "clean_prs_with_zero_comments": 1,
+      "comments_per_pr": 2.74,
+      "located_but_wrong_bug_total": 17,
+      "llm_calls_per_pr": 3.81,
+      "live_calls_per_pr": 3.19,
+      "tokens_per_pr": 4824.07,
+      "latency_p50_s": 14.09,
+      "latency_p95_s": 39.96,
+      "cases_with_errors": 7,
+      "cases_with_no_units": 0
+    },
+    "D-multi-no-critic": {
+      "n_cases": 43,
+      "n_bugged": 35,
+      "n_clean": 8,
+      "bugs_caught": 3,
+      "recall": 0.0857,
+      "by_bug_type": {
+        "deleted_error_handling": {
+          "n": 5,
+          "caught": 2,
+          "recall": 0.4
+        },
+        "off_by_one": {
+          "n": 4,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "removed_null_check": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "signature_change": {
+          "n": 5,
+          "caught": 1,
+          "recall": 0.2
+        },
+        "swapped_arguments": {
+          "n": 6,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "wrong_comparison_operator": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "wrong_variable": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 28,
+          "recall": 0.1071
+        },
+        "typescript": {
+          "n": 7,
+          "recall": 0.0
+        }
+      },
+      "fp_per_clean_pr": 1.25,
+      "fp_per_bugged_pr": 2.6,
+      "clean_prs_with_zero_comments": 1,
+      "comments_per_pr": 2.42,
+      "located_but_wrong_bug_total": 17,
+      "llm_calls_per_pr": 2.91,
+      "live_calls_per_pr": 0.0,
+      "tokens_per_pr": 4429.49,
+      "latency_p50_s": 0.22,
+      "latency_p95_s": 0.79,
+      "cases_with_errors": 7,
+      "cases_with_no_units": 0
+    },
+    "E-multi-no-callers": {
+      "n_cases": 43,
+      "n_bugged": 35,
+      "n_clean": 8,
+      "bugs_caught": 4,
+      "recall": 0.1143,
+      "by_bug_type": {
+        "deleted_error_handling": {
+          "n": 5,
+          "caught": 2,
+          "recall": 0.4
+        },
+        "off_by_one": {
+          "n": 4,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "removed_null_check": {
+          "n": 5,
+          "caught": 1,
+          "recall": 0.2
+        },
+        "signature_change": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "swapped_arguments": {
+          "n": 6,
+          "caught": 1,
+          "recall": 0.1667
+        },
+        "wrong_comparison_operator": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "wrong_variable": {
+          "n": 5,
+          "caught": 0,
+          "recall": 0.0
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 28,
+          "recall": 0.1071
+        },
+        "typescript": {
+          "n": 7,
+          "recall": 0.1429
+        }
+      },
+      "fp_per_clean_pr": 1.38,
+      "fp_per_bugged_pr": 1.91,
+      "clean_prs_with_zero_comments": 1,
+      "comments_per_pr": 1.91,
+      "located_but_wrong_bug_total": 15,
+      "llm_calls_per_pr": 3.67,
+      "live_calls_per_pr": 2.53,
+      "tokens_per_pr": 4137.63,
+      "latency_p50_s": 12.76,
+      "latency_p95_s": 29.89,
+      "cases_with_errors": 10,
       "cases_with_no_units": 0
     }
   },
-  "paired": {}
+  "paired": {
+    "A-single-diff vs B-single-context": {
+      "wins": 4,
+      "losses": 2,
+      "both": 0,
+      "neither": 29
+    },
+    "A-single-diff vs C-multi-context": {
+      "wins": 3,
+      "losses": 1,
+      "both": 1,
+      "neither": 30
+    },
+    "A-single-diff vs D-multi-no-critic": {
+      "wins": 3,
+      "losses": 2,
+      "both": 1,
+      "neither": 29
+    },
+    "A-single-diff vs E-multi-no-callers": {
+      "wins": 2,
+      "losses": 2,
+      "both": 2,
+      "neither": 29
+    },
+    "B-single-context vs C-multi-context": {
+      "wins": 1,
+      "losses": 1,
+      "both": 1,
+      "neither": 32
+    },
+    "B-single-context vs D-multi-no-critic": {
+      "wins": 1,
+      "losses": 2,
+      "both": 1,
+      "neither": 31
+    },
+    "B-single-context vs E-multi-no-callers": {
+      "wins": 0,
+      "losses": 2,
+      "both": 2,
+      "neither": 31
+    },
+    "C-multi-context vs D-multi-no-critic": {
+      "wins": 0,
+      "losses": 1,
+      "both": 2,
+      "neither": 32
+    },
+    "C-multi-context vs E-multi-no-callers": {
+      "wins": 0,
+      "losses": 2,
+      "both": 2,
+      "neither": 31
+    },
+    "D-multi-no-critic vs E-multi-no-callers": {
+      "wins": 1,
+      "losses": 2,
+      "both": 2,
+      "neither": 30
+    }
+  }
 }

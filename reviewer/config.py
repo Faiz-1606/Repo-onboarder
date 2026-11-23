@@ -11,6 +11,13 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+# Also here, not only in backend/config.py: this module is importable on its
+# own, and whichever is imported first must be the one that loads the file.
+# load_env_file() is idempotent, so both calling it is harmless.
+from backend.envfile import load_env_file
+
+load_env_file()
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # Pinned, not "whatever the server defaults to". The cache key includes this,

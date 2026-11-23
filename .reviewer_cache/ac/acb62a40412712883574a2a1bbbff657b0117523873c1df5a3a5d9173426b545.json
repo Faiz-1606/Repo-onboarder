@@ -1,0 +1,1 @@
+{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "```json\n{\n  \"match\": false,\n  \"why\": \"The review comment is about a guard that was deleted, not about the error being silent.\"\n}\n```", "prompt_tokens": 254, "completion_tokens": 36, "latency_s": 3.324, "system_sha": "42eec82e312822cf", "user_sha": "344213eb2c543426"}

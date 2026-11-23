@@ -4,6 +4,11 @@ import os
 import tempfile
 from pathlib import Path
 
+# Must run before any os.environ.get below, or a .env would have no effect.
+from backend.envfile import load_env_file
+
+load_env_file()
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 

@@ -1,0 +1,1 @@
+{"model": "qwen2.5-coder:3b", "temperature": 0.0, "text": "```json\n{\n  \"match\": false,\n  \"why\": \"The review comment is about a change in Flask blueprint endpoint name extraction logic, not about changing index 0 to 1.\"\n}\n```", "prompt_tokens": 245, "completion_tokens": 43, "latency_s": 3.427, "system_sha": "42eec82e312822cf", "user_sha": "16c17c59e70c964d"}

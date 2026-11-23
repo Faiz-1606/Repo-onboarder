@@ -1,0 +1,60 @@
+{
+  "split": "holdout",
+  "backend": {
+    "base_url": "https://api.groq.com/openai/v1",
+    "model": "openai/gpt-oss-120b",
+    "temperature": 0.0,
+    "api_key_present": true,
+    "min_call_interval_s": 2.0
+  },
+  "match_tolerance_lines": 3,
+  "case_counts": {
+    "total": 1,
+    "bugged": 1,
+    "clean": 0,
+    "by_bug_type": {
+      "wrong_variable": 1
+    },
+    "by_repo": {
+      "requests": 1
+    },
+    "by_language": {
+      "python": 1
+    }
+  },
+  "configs": {
+    "A-single-diff": {
+      "n_cases": 1,
+      "n_bugged": 1,
+      "n_clean": 0,
+      "bugs_caught": 1,
+      "recall": 1.0,
+      "by_bug_type": {
+        "wrong_variable": {
+          "n": 1,
+          "caught": 1,
+          "recall": 1.0
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 1,
+          "recall": 1.0
+        }
+      },
+      "fp_per_clean_pr": 0.0,
+      "fp_per_bugged_pr": 0.0,
+      "clean_prs_with_zero_comments": 0,
+      "comments_per_pr": 1.0,
+      "located_but_wrong_bug_total": 0,
+      "llm_calls_per_pr": 1.0,
+      "live_calls_per_pr": 1.0,
+      "tokens_per_pr": 1541.0,
+      "latency_p50_s": 2.01,
+      "latency_p95_s": 2.01,
+      "cases_with_errors": 0,
+      "cases_with_no_units": 0
+    }
+  },
+  "paired": {}
+}
