@@ -10,7 +10,7 @@
 | Frontend | `ReviewPanel.tsx`, mounted on both the landing and ready phases, typechecks clean |
 | GitHub Action | dry-run only, `contents: read`, uploads an artifact, never `--post` |
 | Seeded-bug dataset | 76 cases (60 bugged, 16 clean), all 7 bug types ≥ 8 |
-| Holdout | committed in `0c03032` **before** anything was scored on it |
+| Holdout | committed in `7be440f` **before** anything was scored on it |
 | Holdout run | all 5 configs, 33/33 cases, 0 unmeasured — `summary-holdout.json` |
 | Report | `eval/reviewer/REPORT.md`, every number injected by `render_report.py` |
 | Spot check | `eval/reviewer/SPOT_CHECK.md`, 15 judged comments, 7 accepted / 8 rejected |

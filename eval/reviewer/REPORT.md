@@ -62,7 +62,7 @@ as a vibe.
 The dataset is 76 pull requests built by `eval/reviewer/build_dataset.py` from
 four pinned repository clones, each with exactly one injected bug from a
 seven-type list, or no bug at all. It was **committed before anything was run
-against it** (commit `0c03032`, "Add the seeded-bug dataset, committed before
+against it** (commit `7be440f`, "Add the seeded-bug dataset, committed before
 anything is scored on it"), and split into dev and holdout at that point.
 Prompts were tuned on dev only.
 
