@@ -78,7 +78,7 @@ chunker.
 | total | 56 |
 <!-- /TABLE:questions -->
 
-The gold set was committed in `9fe9026`, **before any config was run**, so no
+The gold set was committed in `adbe4df`, **before any config was run**, so no
 label could be chosen to flatter a result. `eval/validate_gold.py` enforces
 three properties and all pass: every gold span matches a real chunk boundary
 (35/35), every gold commit is inside the 500-commit window the app actually
@@ -895,7 +895,7 @@ cannot also be the thing that judges them. Reusing it would be fitting to the
 test set one step removed.
 
 `eval/gold_holdout2.jsonl` is 28 questions - **20 answerable + 8
-unanswerable** - written and committed in `710399c` before any fix existed. Its
+unanswerable** - written and committed in `cacefa6` before any fix existed. Its
 builder asserts that no question text, no gold span and no gold commit is
 reused from `gold.jsonl`, so "unseen" is enforced by code rather than by my
 word. All three validator checks pass, and two `nl` questions were flagged for

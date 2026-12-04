@@ -6,7 +6,7 @@ committed and a config has been run against it, only labels that are
 *verifiably wrong* may be fixed — never labels that merely make the numbers
 look better.
 
-The gold set was committed in `9fe9026` before any retrieval config was run.
+The gold set was committed in `adbe4df` before any retrieval config was run.
 
 ## Pre-commit (not label changes, recorded for completeness)
 
@@ -50,7 +50,7 @@ exactly the pressure this file exists to resist.
 The 15-question stratified spot check in `SPOT_CHECK.md` was verified by the
 repository owner on 2026-11-21. **All 15 labels were confirmed correct** - 3
 commit, 4 identifier, 5 nl and 3 unanswerable. No corrections were needed, so
-the gold set stands as committed in `9fe9026`.
+the gold set stands as committed in `adbe4df`.
 
 That is the only external check on an otherwise AI-written gold set, and it
 passing is what licenses treating the first split's numbers as meaningful.

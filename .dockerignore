@@ -1,5 +1,4 @@
 .git
-.claude
 tests
 __pycache__
 *.pyc
