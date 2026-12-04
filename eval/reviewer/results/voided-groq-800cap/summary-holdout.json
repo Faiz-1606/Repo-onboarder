@@ -1,0 +1,331 @@
+{
+  "split": "holdout",
+  "backend": {
+    "base_url": "https://api.groq.com/openai/v1",
+    "model": "openai/gpt-oss-120b",
+    "temperature": 0.0,
+    "api_key_present": true,
+    "min_call_interval_s": 2.0
+  },
+  "match_tolerance_lines": 3,
+  "case_counts": {
+    "total": 33,
+    "bugged": 25,
+    "clean": 8,
+    "by_bug_type": {
+      "wrong_variable": 3,
+      "swapped_arguments": 5,
+      "signature_change": 3,
+      "wrong_comparison_operator": 4,
+      "clean": 8,
+      "removed_null_check": 3,
+      "off_by_one": 4,
+      "deleted_error_handling": 3
+    },
+    "by_repo": {
+      "requests": 7,
+      "flask": 12,
+      "fastapi": 8,
+      "hono": 6
+    },
+    "by_language": {
+      "python": 27,
+      "typescript": 6
+    }
+  },
+  "configs": {
+    "A-single-diff": {
+      "n_cases": 33,
+      "n_bugged": 25,
+      "n_clean": 8,
+      "bugs_caught": 7,
+      "recall": 0.28,
+      "by_bug_type": {
+        "deleted_error_handling": {
+          "n": 3,
+          "caught": 1,
+          "recall": 0.3333
+        },
+        "off_by_one": {
+          "n": 4,
+          "caught": 1,
+          "recall": 0.25
+        },
+        "removed_null_check": {
+          "n": 3,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "signature_change": {
+          "n": 3,
+          "caught": 2,
+          "recall": 0.6667
+        },
+        "swapped_arguments": {
+          "n": 5,
+          "caught": 1,
+          "recall": 0.2
+        },
+        "wrong_comparison_operator": {
+          "n": 4,
+          "caught": 1,
+          "recall": 0.25
+        },
+        "wrong_variable": {
+          "n": 3,
+          "caught": 1,
+          "recall": 0.3333
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 21,
+          "recall": 0.3333
+        },
+        "typescript": {
+          "n": 4,
+          "recall": 0.0
+        }
+      },
+      "fp_per_clean_pr": 0.5,
+      "fp_per_bugged_pr": 0.04,
+      "clean_prs_with_zero_comments": 5,
+      "comments_per_pr": 0.36,
+      "located_but_wrong_bug_total": 0,
+      "llm_calls_per_pr": 1.0,
+      "live_calls_per_pr": 0.97,
+      "tokens_per_pr": 2316.18,
+      "latency_p50_s": 13.86,
+      "latency_p95_s": 30.82,
+      "cases_with_errors": 21,
+      "cases_with_no_units": 0
+    },
+    "B-single-context": {
+      "n_cases": 33,
+      "n_bugged": 25,
+      "n_clean": 8,
+      "bugs_caught": 9,
+      "recall": 0.36,
+      "by_bug_type": {
+        "deleted_error_handling": {
+          "n": 3,
+          "caught": 1,
+          "recall": 0.3333
+        },
+        "off_by_one": {
+          "n": 4,
+          "caught": 1,
+          "recall": 0.25
+        },
+        "removed_null_check": {
+          "n": 3,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "signature_change": {
+          "n": 3,
+          "caught": 2,
+          "recall": 0.6667
+        },
+        "swapped_arguments": {
+          "n": 5,
+          "caught": 2,
+          "recall": 0.4
+        },
+        "wrong_comparison_operator": {
+          "n": 4,
+          "caught": 2,
+          "recall": 0.5
+        },
+        "wrong_variable": {
+          "n": 3,
+          "caught": 1,
+          "recall": 0.3333
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 21,
+          "recall": 0.381
+        },
+        "typescript": {
+          "n": 4,
+          "recall": 0.25
+        }
+      },
+      "fp_per_clean_pr": 0.25,
+      "fp_per_bugged_pr": 0.2,
+      "clean_prs_with_zero_comments": 6,
+      "comments_per_pr": 0.48,
+      "located_but_wrong_bug_total": 0,
+      "llm_calls_per_pr": 1.0,
+      "live_calls_per_pr": 1.0,
+      "tokens_per_pr": 3377.97,
+      "latency_p50_s": 17.58,
+      "latency_p95_s": 45.36,
+      "cases_with_errors": 18,
+      "cases_with_no_units": 0
+    },
+    "C-multi-context": {
+      "n_cases": 17,
+      "n_bugged": 13,
+      "n_clean": 4,
+      "bugs_caught": 3,
+      "recall": 0.2308,
+      "by_bug_type": {
+        "off_by_one": {
+          "n": 1,
+          "caught": 1,
+          "recall": 1.0
+        },
+        "removed_null_check": {
+          "n": 2,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "signature_change": {
+          "n": 2,
+          "caught": 1,
+          "recall": 0.5
+        },
+        "swapped_arguments": {
+          "n": 2,
+          "caught": 0,
+          "recall": 0.0
+        },
+        "wrong_comparison_operator": {
+          "n": 3,
+          "caught": 1,
+          "recall": 0.3333
+        },
+        "wrong_variable": {
+          "n": 3,
+          "caught": 0,
+          "recall": 0.0
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 13,
+          "recall": 0.2308
+        }
+      },
+      "fp_per_clean_pr": 0.5,
+      "fp_per_bugged_pr": 0.31,
+      "clean_prs_with_zero_comments": 2,
+      "comments_per_pr": 0.53,
+      "located_but_wrong_bug_total": 3,
+      "llm_calls_per_pr": 5.71,
+      "live_calls_per_pr": 5.71,
+      "tokens_per_pr": 3092.94,
+      "latency_p50_s": 773.77,
+      "latency_p95_s": 2103.03,
+      "cases_with_errors": 17,
+      "cases_with_no_units": 0
+    },
+    "D-multi-no-critic": {
+      "n_cases": 0,
+      "n_bugged": 0,
+      "n_clean": 0,
+      "bugs_caught": 0,
+      "recall": null,
+      "by_bug_type": {},
+      "by_language": {},
+      "fp_per_clean_pr": 0.0,
+      "fp_per_bugged_pr": 0.0,
+      "clean_prs_with_zero_comments": 0,
+      "comments_per_pr": 0.0,
+      "located_but_wrong_bug_total": 0,
+      "llm_calls_per_pr": 0.0,
+      "live_calls_per_pr": 0.0,
+      "tokens_per_pr": 0.0,
+      "latency_p50_s": 0.0,
+      "latency_p95_s": 0.0,
+      "cases_with_errors": 0,
+      "cases_with_no_units": 0
+    },
+    "E-multi-no-callers": {
+      "n_cases": 0,
+      "n_bugged": 0,
+      "n_clean": 0,
+      "bugs_caught": 0,
+      "recall": null,
+      "by_bug_type": {},
+      "by_language": {},
+      "fp_per_clean_pr": 0.0,
+      "fp_per_bugged_pr": 0.0,
+      "clean_prs_with_zero_comments": 0,
+      "comments_per_pr": 0.0,
+      "located_but_wrong_bug_total": 0,
+      "llm_calls_per_pr": 0.0,
+      "live_calls_per_pr": 0.0,
+      "tokens_per_pr": 0.0,
+      "latency_p50_s": 0.0,
+      "latency_p95_s": 0.0,
+      "cases_with_errors": 0,
+      "cases_with_no_units": 0
+    }
+  },
+  "paired": {
+    "A-single-diff vs B-single-context": {
+      "wins": 0,
+      "losses": 2,
+      "both": 7,
+      "neither": 16
+    },
+    "A-single-diff vs C-multi-context": {
+      "wins": 3,
+      "losses": 1,
+      "both": 2,
+      "neither": 7
+    },
+    "A-single-diff vs D-multi-no-critic": {
+      "wins": 0,
+      "losses": 0,
+      "both": 0,
+      "neither": 0
+    },
+    "A-single-diff vs E-multi-no-callers": {
+      "wins": 0,
+      "losses": 0,
+      "both": 0,
+      "neither": 0
+    },
+    "B-single-context vs C-multi-context": {
+      "wins": 4,
+      "losses": 1,
+      "both": 2,
+      "neither": 6
+    },
+    "B-single-context vs D-multi-no-critic": {
+      "wins": 0,
+      "losses": 0,
+      "both": 0,
+      "neither": 0
+    },
+    "B-single-context vs E-multi-no-callers": {
+      "wins": 0,
+      "losses": 0,
+      "both": 0,
+      "neither": 0
+    },
+    "C-multi-context vs D-multi-no-critic": {
+      "wins": 0,
+      "losses": 0,
+      "both": 0,
+      "neither": 0
+    },
+    "C-multi-context vs E-multi-no-callers": {
+      "wins": 0,
+      "losses": 0,
+      "both": 0,
+      "neither": 0
+    },
+    "D-multi-no-critic vs E-multi-no-callers": {
+      "wins": 0,
+      "losses": 0,
+      "both": 0,
+      "neither": 0
+    }
+  }
+}

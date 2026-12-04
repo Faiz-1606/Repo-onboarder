@@ -78,3 +78,45 @@ export const getIndexStatus = (sessionId: string) =>
 
 export const ask = (sessionId: string, question: string) =>
   request<ChatReply>("/chat", jsonPost({ session_id: sessionId, question }));
+
+// --- PR review ------------------------------------------------------------
+
+export type Severity = "high" | "medium" | "low";
+
+export interface ReviewComment {
+  file: string;
+  line: number;
+  severity: Severity;
+  problem: string;
+  evidence: string;
+  author: string;
+}
+
+export interface ReviewUsage {
+  calls: number;
+  live_calls: number;
+  total_tokens: number;
+  llm_seconds: number;
+}
+
+export interface ReviewReply {
+  pull_request: string;
+  title: string;
+  config: string;
+  comments: ReviewComment[];
+  units_reviewed: string[];
+  units_skipped: string[];
+  usage: ReviewUsage;
+  wall_seconds: number;
+  warnings: string[];
+  had_repo_context: boolean;
+}
+
+// `sessionId` is optional: with it the review sees callers, callees and tests
+// from the indexed repo, without it only the diff. The response reports which
+// happened, so the panel can say so rather than implying context it never had.
+export const reviewPullRequest = (prUrl: string, sessionId?: string) =>
+  request<ReviewReply>(
+    "/api/review",
+    jsonPost({ pr_url: prUrl, ...(sessionId ? { session_id: sessionId } : {}) }),
+  );

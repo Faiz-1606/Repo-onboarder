@@ -1,0 +1,84 @@
+# Run the reviewer on this repository's own pull requests, dry-run only.
+#
+# Deliberately never posts. The job has no write permission and never calls
+# `--post`, so the worst it can do is produce an artifact. Turning it into a
+# posting bot is a conscious change to this file plus a token, not an accident.
+name: PR review (dry run)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read        # enough to check out; deliberately not pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the PR head
+        uses: actions/checkout@v4
+        with:
+          # Full history: the reviewer reads recent commits touching a file as
+          # context, and a shallow clone has none.
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Review the pull request
+        id: review
+        env:
+          # Read-only: used to fetch the PR diff and the head files, never to post.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Point at any OpenAI-compatible endpoint. Without a key the step
+          # reports that it was skipped rather than failing the build: a
+          # reviewer that cannot reach a model is not a broken pull request.
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          REVIEWER_LLM_MODEL: ${{ vars.REVIEWER_LLM_MODEL }}
+          # A hosted free tier is rate-limited per minute, so trickle.
+          REVIEWER_MIN_CALL_INTERVAL_S: "2"
+        run: |
+          mkdir -p reviewer-output
+          if [ -z "${LLM_API_KEY}" ]; then
+            echo "No LLM_API_KEY configured; skipping the review." \
+              | tee reviewer-output/skipped.txt
+            exit 0
+          fi
+          # Two invocations, one machine-readable and one for the job summary.
+          # The second costs no tokens: both runs share .reviewer_cache/ in the
+          # working directory, the prompts are identical, and the client is a
+          # write-through cache at temperature 0 - so every call in the second
+          # run is a cache hit. Do not "optimise" that directory away.
+          python -m reviewer "${{ github.event.pull_request.html_url }}" \
+            --json > reviewer-output/review.json
+          python -m reviewer "${{ github.event.pull_request.html_url }}" \
+            > reviewer-output/review.txt
+
+      - name: Summarise in the job log
+        if: always()
+        run: |
+          if [ -f reviewer-output/review.txt ]; then
+            cat reviewer-output/review.txt >> "$GITHUB_STEP_SUMMARY"
+          elif [ -f reviewer-output/skipped.txt ]; then
+            cat reviewer-output/skipped.txt >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload the comments as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-review-comments
+          path: reviewer-output/
+          if-no-files-found: warn

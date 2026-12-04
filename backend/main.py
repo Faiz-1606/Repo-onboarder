@@ -20,6 +20,10 @@ from backend.models import (
     IndexResponse,
     IndexStats,
     IndexStatusResponse,
+    ReviewCommentOut,
+    ReviewRequest,
+    ReviewResponse,
+    ReviewUsage,
     SessionStatus,
 )
 from backend.retrieve import retrieve_context
@@ -121,6 +125,95 @@ def chat(request: ChatRequest) -> ChatResponse:
         route=result.route,
         code_hits=result.code_hits,
         commit_hits=result.commit_hits,
+    )
+
+
+@app.post("/api/review", response_model=ReviewResponse)
+def review_pull_request(request: ReviewRequest) -> ReviewResponse:
+    """Review a GitHub pull request.
+
+    Synchronous, unlike /index. A review is a handful of LLM calls rather than
+    a whole repository walk, so the caller can wait - but it is the slowest
+    endpoint here by a wide margin, and the frontend shows progress for it.
+
+    Repo context is supplied by an already-indexed session when `session_id` is
+    given. Without one the reviewer still works, on the diff alone; the response
+    says which happened via `had_repo_context` so the UI can be honest about
+    what the review could see.
+    """
+    # Imported here rather than at module scope so the Q&A app does not pay the
+    # reviewer's import cost on startup, and so a deployment that never reviews
+    # a PR never touches it.
+    from reviewer.github import fetch_by_url
+    from reviewer.llm import LLMClient
+    from reviewer.pipeline import CONFIGS, review as run_review
+
+    if request.config not in CONFIGS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unknown config {request.config!r}. "
+                   f"Expected one of: {', '.join(CONFIGS)}",
+        )
+
+    try:
+        pull = fetch_by_url(request.pr_url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Could not fetch that pull request: {exc}",
+        ) from None
+
+    if not pull.head_files:
+        raise HTTPException(
+            status_code=422,
+            detail="None of the changed files are in a language this project "
+                   "parses (Python, JS, JSX, TS, TSX), so no units can be "
+                   "reviewed.",
+        )
+
+    store = None
+    if request.session_id:
+        session = SESSIONS.get(request.session_id)
+        if session is None:
+            raise HTTPException(status_code=404, detail="Unknown session id.")
+        if session.status != "ready":
+            raise HTTPException(
+                status_code=409,
+                detail=f"That session is {session.status}; context needs a "
+                       f"finished index.",
+            )
+        store = session.store
+
+    result = run_review(
+        pull.diff_text, pull.head_files, CONFIGS[request.config],
+        LLMClient(), store=store,
+    )
+
+    usage = result.usage
+    return ReviewResponse(
+        pull_request=pull.slug,
+        title=pull.title,
+        config=result.config,
+        comments=[
+            ReviewCommentOut(
+                file=c.file, line=c.line, severity=c.severity,
+                problem=c.problem, evidence=c.evidence, author=c.author,
+            )
+            for c in result.comments
+        ],
+        units_reviewed=result.units,
+        units_skipped=result.skipped_units,
+        usage=ReviewUsage(
+            calls=usage.get("calls", 0),
+            live_calls=usage.get("live_calls", 0),
+            total_tokens=usage.get("total_tokens", 0),
+            llm_seconds=usage.get("llm_seconds", 0.0),
+        ),
+        wall_seconds=round(result.wall_seconds, 2),
+        warnings=result.errors,
+        had_repo_context=store is not None,
     )
 
 

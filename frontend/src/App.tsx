@@ -4,6 +4,7 @@ import { Conversation, type Turn } from "@/components/Conversation";
 import { GitHubMark } from "@/components/icons";
 import { IndexingProgress } from "@/components/IndexingProgress";
 import { RepoForm } from "@/components/RepoForm";
+import { ReviewPanel } from "@/components/ReviewPanel";
 import { SessionPanel } from "@/components/SessionPanel";
 import { SourceCards } from "@/components/SourceCards";
 import { Button } from "@/components/ui/button";
@@ -255,6 +256,10 @@ export default function App() {
                 onSubmit={() => submitQuestion(question)}
                 disabled={asking}
               />
+
+              <div className="mt-8">
+                <ReviewPanel sessionId={phase.sessionId} />
+              </div>
             </section>
           </div>
         ) : phase.name === "indexing" ? (
@@ -267,6 +272,7 @@ export default function App() {
               error={phase.name === "failed" ? phase.error : null}
             />
             <SourceCards />
+            <ReviewPanel />
           </div>
         )}
       </main>

@@ -24,3 +24,6 @@ Thumbs.db
 # Retrieval eval: upstream clones and derived caches are not ours to vendor
 eval/repos/
 eval/cache/
+
+# Reviewer LLM response cache: local, regenerable, thousands of small files
+.reviewer_cache/
